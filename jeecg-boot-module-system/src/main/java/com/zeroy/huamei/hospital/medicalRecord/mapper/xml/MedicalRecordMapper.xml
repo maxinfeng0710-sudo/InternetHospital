@@ -1,0 +1,647 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.medicalRecord.mapper.MedicalRecordMapper">
+    <select id="findListByNewPage" resultMap="findDataByCondition">
+        SELECT A.*, C.NAME, C.SEX, C.BIRTHDAY, D.USER_NAME
+        FROM ZEROY_PATIENTMEDICALRCORDS A
+                 JOIN ZEROY_FAMILYFILES C ON A.FAMILYFILES_ID = C.FAMILYFILES_ID
+                 LEFT JOIN zeroy_userinfo D ON A.DOCTOR_ID = D.USER_ID
+            ${ew.customSqlSegment}
+    </select>
+
+    <!--获取派工单信息映射-->
+    <resultMap id="findDataByCondition" type="com.zeroy.huamei.hospital.medicalRecord.entity.MedicalRecord">
+        <result column="NAME" property="name"/>
+        <result column="SEX" property="sex"/>
+        <result column="BIRTHDAY" property="birthday"/>
+        <result column="USER_NAME" property="userName"/>
+    </resultMap>
+
+    <select id="jdListAll" resultType="com.zeroy.huamei.hospital.medicalRecord.vo.MedicalRecordListAllVO">
+        SELECT
+        quote.id AS quoId,
+        family.`name` AS patientName,
+        doctor.`name` AS doctorName,
+        quote.create_time AS faqiTime,
+        quote.receive_time AS receiveTime,
+        quote.reason_rejection AS reasonRejection,
+        pre.remark,
+        pre.review_time,
+        record.medical_record_time,
+        quote.update_time,
+        record.ca_pdf_file_path AS caPdfFilePath,
+        pre.examine_time AS examineTime,
+        pre.examine_doctor_id AS reviewer,
+        pre.review_doctor_id AS reexamine,
+        quote.interrogation_state AS consultationState,
+        pre.ca_pdf_file_url AS prescriptionCaPdfFilePath,
+        TIMESTAMPDIFF(SECOND, quote.create_time, quote.receive_time) AS treatmentTimeDifference,
+        TIMESTAMPDIFF(SECOND, quote.create_time, COALESCE(pre.review_time,record.medical_record_time)) AS
+        processTimeDifference,
+        wpi.wpiId,
+        pre.opening_date AS openingDate,
+        pre.preliminary_examination_reason_time AS preliminaryExaminationReasonTime,
+        quote.reason_time AS reasonTime,
+        doctor.user_id AS userId
+        FROM
+        zeroy_quote_interrogation quote
+        LEFT JOIN zeroy_medical_record record ON record.interrogation_id = quote.id
+        LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+        LEFT JOIN zeroy_doctor doctor ON quote.doctor_id = doctor.id
+        LEFT JOIN prescription pre ON pre.interrogation_id = quote.id
+        LEFT JOIN (
+        SELECT
+        MIN(id) AS wpiId,
+        interrogation_id
+        FROM western_prescription_item
+        GROUP BY interrogation_id
+        ) wpi ON quote.id = wpi.interrogation_id
+        <where>
+            quote.source = 124
+            <if test="query.startTime!=null">
+                AND quote.create_time <![CDATA[  >=  ]]>  #{query.startTime}
+            </if>
+            <if test="query.endTime!=null">
+                AND quote.create_time <![CDATA[  <=  ]]>  #{query.endTime}
+            </if>
+            <if test="query.inquiryStatus!=null and query.inquiryStatus!=''">
+                <choose>
+                    <when test="query.inquiryStatus == 4">
+                        AND quote.interrogation_state = 4
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                    </when>
+                    <when test="query.inquiryStatus == 5">
+                        AND (
+                        (quote.interrogation_state = 4 AND quote.reason_rejection IS NOT NULL AND quote.reason_rejection != '')
+                        OR (pre.remark IS NOT NULL AND pre.remark != '')
+                        )
+                    </when>
+                    <otherwise>
+                        AND quote.interrogation_state = #{query.inquiryStatus}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="query.patientName!=null and query.patientName!=''">
+                AND family.`name` like CONCAT(CONCAT('%', #{query.patientName}), '%')
+            </if>
+            <if test="query.doctorName!=null and query.doctorName!=''">
+                AND doctor.`name` like CONCAT(CONCAT('%', #{query.doctorName}), '%')
+            </if>
+            <if test="query.isTimeout != null">
+                <choose>
+                    <when test='query.isTimeout == "1"'>
+                        AND TIMESTAMPDIFF(SECOND, quote.create_time, quote.receive_time) >= 31
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                    </when>
+                    <when test='query.isTimeout == "2"'>
+                        AND quote.interrogation_state = 4
+                        AND TIMESTAMPDIFF(SECOND, quote.create_time, COALESCE(
+                        pre.review_time,
+                        record.medical_record_time
+                        )) >= 121
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                    </when>
+                </choose>
+            </if>
+            <if test="query.type!=null and query.type!=''">
+                <choose>
+                    <when test="query.type == 1">
+                        AND wpi.wpiId IS NOT NULL
+                    </when>
+                    <when test="query.type == 2">
+                        AND wpi.wpiId IS NULL
+                    </when>
+                </choose>
+            </if>
+        </where>
+        ORDER BY quote.create_time desc
+        LIMIT ${(pageNo-1)*pageSize},${pageSize}
+    </select>
+
+
+    <select id="jdListAllCount" resultType="java.lang.Integer">
+        SELECT count(1)
+        FROM zeroy_quote_interrogation quote
+        LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+        LEFT JOIN zeroy_doctor doctor ON quote.doctor_id = doctor.id
+        LEFT JOIN prescription pre ON pre.interrogation_id = quote.id
+        LEFT JOIN zeroy_medical_record record ON record.interrogation_id = quote.id
+        <where>
+            quote.source = 124
+            <if test="query.startTime!=null">
+                AND quote.create_time <![CDATA[  >=  ]]>  #{query.startTime}
+            </if>
+            <if test="query.endTime!=null">
+                AND quote.create_time <![CDATA[  <=  ]]>  #{query.endTime}
+            </if>
+            <if test="query.inquiryStatus!=null and query.inquiryStatus!=''">
+                <choose>
+                    <when test="query.inquiryStatus == 4">
+                        AND quote.interrogation_state = 4
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                    </when>
+                    <when test="query.inquiryStatus == 5">
+                        AND (
+                        (quote.interrogation_state = 4 AND quote.reason_rejection IS NOT NULL AND quote.reason_rejection != '')
+                        OR (pre.remark IS NOT NULL AND pre.remark != '')
+                        )
+                    </when>
+                    <otherwise>
+                        AND quote.interrogation_state = #{query.inquiryStatus}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="query.patientName!=null and query.patientName!=''">
+                AND family.`name` like CONCAT(CONCAT('%', #{query.patientName}), '%')
+            </if>
+            <if test="query.doctorName!=null and query.doctorName!=''">
+                AND doctor.`name` like CONCAT(CONCAT('%', #{query.doctorName}), '%')
+            </if>
+            <if test="query.isTimeout != null">
+                <choose>
+                    <when test='query.isTimeout == "1"'>
+                        AND TIMESTAMPDIFF(SECOND, quote.create_time, quote.receive_time) >= 31
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                    </when>
+                    <when test='query.isTimeout == "2"'>
+                        AND quote.interrogation_state = 4
+                        AND TIMESTAMPDIFF(SECOND, quote.create_time, COALESCE(
+                        pre.review_time,
+                        record.medical_record_time
+                        )) >= 121
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                    </when>
+                </choose>
+            </if>
+        </where>
+        ORDER BY quote.create_time DESC
+    </select>
+
+
+    <select id="jdListAllExport" resultType="com.zeroy.huamei.hospital.medicalRecord.vo.MedicalRecordListAllVO">
+        SELECT
+        quote.id AS quoId,
+        family.`name` AS patientName,
+        doctor.`name` AS doctorName,
+        quote.create_time AS faqiTime,
+        quote.receive_time AS receiveTime,
+        quote.reason_rejection AS reasonRejection,
+        pre.remark,
+        pre.review_time,
+        record.medical_record_time,
+        quote.update_time,
+        record.ca_pdf_file_path AS caPdfFilePath,
+        pre.examine_time AS examineTime,
+        pre.examine_doctor_id AS reviewer,
+        pre.review_doctor_id AS reexamine,
+        quote.doctor_id AS doctorId,
+        quote.interrogation_state AS consultationState,
+        pre.ca_pdf_file_url AS prescriptionCaPdfFilePath,
+        TIMESTAMPDIFF(SECOND, quote.create_time, quote.receive_time) AS treatmentTimeDifference,
+        TIMESTAMPDIFF(SECOND, quote.create_time, COALESCE(
+        pre.review_time,
+        record.medical_record_time
+        )) AS processTimeDifference,
+        wpi.wpiId,
+        pre.opening_date AS openingDate,
+        pre.preliminary_examination_reason_time AS preliminaryExaminationReasonTime,
+        quote.reason_time AS reasonTime,
+        doctor.user_id AS userId
+        FROM
+        zeroy_quote_interrogation quote
+        LEFT JOIN zeroy_medical_record record ON record.interrogation_id = quote.id
+        LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+        LEFT JOIN zeroy_doctor doctor ON quote.doctor_id = doctor.id
+        LEFT JOIN prescription pre ON pre.interrogation_id = quote.id
+        LEFT JOIN (
+        SELECT
+        MIN(id) AS wpiId,
+        interrogation_id
+        FROM western_prescription_item
+        GROUP BY interrogation_id
+        ) wpi ON quote.id = wpi.interrogation_id
+        <where>
+            quote.source = 124
+            <if test="query.startTime!=null">
+                AND quote.create_time <![CDATA[  >=  ]]>  #{query.startTime}
+            </if>
+            <if test="query.endTime!=null">
+                AND quote.create_time <![CDATA[  <=  ]]>  #{query.endTime}
+            </if>
+            <if test="query.inquiryStatus!=null and query.inquiryStatus!=''">
+                <choose>
+                    <when test="query.inquiryStatus == 4">
+                        AND quote.interrogation_state = 4
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                    </when>
+                    <when test="query.inquiryStatus == 5">
+                        AND (
+                        (quote.interrogation_state = 4 AND quote.reason_rejection IS NOT NULL AND quote.reason_rejection != '')
+                        OR (pre.remark IS NOT NULL AND pre.remark != '')
+                        )
+                    </when>
+                    <otherwise>
+                        AND quote.interrogation_state = #{query.inquiryStatus}
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="query.patientName!=null and query.patientName!=''">
+                AND family.`name` like CONCAT(CONCAT('%', #{query.patientName}), '%')
+            </if>
+            <if test="query.doctorName!=null and query.doctorName!=''">
+                AND doctor.`name` like CONCAT(CONCAT('%', #{query.doctorName}), '%')
+            </if>
+            <if test="query.isTimeout != null">
+                <choose>
+                    <when test='query.isTimeout == "1"'>
+                        AND TIMESTAMPDIFF(SECOND, quote.create_time, quote.receive_time) >= 31
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                    </when>
+                    <when test='query.isTimeout == "2"'>
+                        AND quote.interrogation_state = 4
+                        AND TIMESTAMPDIFF(SECOND, quote.create_time, COALESCE(
+                        pre.review_time,
+                        record.medical_record_time
+                        )) >= 121
+                        AND (pre.remark IS NULL OR pre.remark = '')
+                        AND (quote.reason_rejection IS NULL OR quote.reason_rejection = '')
+                    </when>
+                </choose>
+            </if>
+        </where>
+        ORDER BY quote.create_time desc
+    </select>
+
+    <select id="jdDataOverview" resultType="com.zeroy.huamei.hospital.medicalRecord.vo.MedicalRecordListAllVO">
+        SELECT
+        quote.create_time AS faqiTime,
+        quote.receive_time AS receiveTime,
+        quote.reason_rejection AS reasonRejection,
+        pre.remark,
+        pre.review_time,
+        record.medical_record_time,
+        quote.update_time,
+        record.ca_pdf_file_path AS caPdfFilePath,
+        pre.examine_time AS examineTime,
+        pre.examine_doctor_id AS reviewer,
+        pre.review_doctor_id AS reexamine,
+        quote.interrogation_state AS consultationState,
+        TIMESTAMPDIFF(SECOND, quote.create_time, quote.receive_time) AS treatmentTimeDifference,
+        TIMESTAMPDIFF(SECOND, quote.create_time, COALESCE(pre.review_time,record.medical_record_time)) AS
+        processTimeDifference
+        FROM
+        zeroy_quote_interrogation quote
+        LEFT JOIN zeroy_medical_record record ON record.interrogation_id = quote.id
+        LEFT JOIN prescription pre ON pre.interrogation_id = quote.id
+        <where>
+            quote.source = 124
+            <if test="query.startTime!=null">
+                AND quote.create_time <![CDATA[  >=  ]]>  #{query.startTime}
+            </if>
+            <if test="query.endTime!=null">
+                AND quote.create_time <![CDATA[  <=  ]]>  #{query.endTime}
+            </if>
+        </where>
+        ORDER BY quote.create_time desc
+    </select>
+
+    <select id="jdDataChart" resultType="map">
+        <choose>
+            <!-- 情况1：近12个月数据（按月分组） -->
+            <when test="type == 1">
+                SELECT
+                DATE_FORMAT(p.date_val, '%Y-%m') AS time_group,
+                COALESCE(q.count, 0) AS count
+                FROM (
+                -- 使用参数表生成12个月序列
+                SELECT DATE_SUB(CURRENT_DATE, INTERVAL 11 MONTH) AS date_val
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 10 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 9 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 8 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 7 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 6 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 5 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 4 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 3 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 2 MONTH)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 1 MONTH)
+                UNION ALL SELECT CURRENT_DATE
+                ) p
+                LEFT JOIN (
+                SELECT
+                DATE_FORMAT(quote.create_time, '%Y-%m') AS date_val,
+                COUNT(quote.id) AS count
+                FROM
+                zeroy_quote_interrogation quote
+                LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+                LEFT JOIN zeroy_doctor doctor ON quote.doctor_id = doctor.id
+                WHERE
+                quote.source = 124
+                AND quote.create_time >= DATE_SUB(CURRENT_DATE, INTERVAL 12 MONTH)
+                GROUP BY
+                DATE_FORMAT(quote.create_time, '%Y-%m')
+                ) q ON DATE_FORMAT(p.date_val, '%Y-%m') = q.date_val
+                ORDER BY
+                p.date_val ASC
+            </when>
+
+            <!-- 情况2：近30天数据（按天分组） -->
+            <when test="type == 2">
+                SELECT
+                DATE_FORMAT(p.date_val, '%Y-%m-%d') AS time_group,
+                COALESCE(q.count, 0) AS count
+                FROM (
+                -- 使用参数表生成30天序列
+                SELECT DATE_SUB(CURRENT_DATE, INTERVAL 29 DAY) AS date_val
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 28 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 27 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 26 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 25 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 24 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 23 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 22 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 21 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 20 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 19 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 18 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 17 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 16 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 15 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 14 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 13 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 12 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 11 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 10 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 9 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 8 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 6 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 5 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 4 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 3 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 2 DAY)
+                UNION ALL SELECT DATE_SUB(CURRENT_DATE, INTERVAL 1 DAY)
+                UNION ALL SELECT CURRENT_DATE
+                ) p
+                LEFT JOIN (
+                SELECT
+                DATE_FORMAT(quote.create_time, '%Y-%m-%d') AS date_val,
+                COUNT(quote.id) AS count
+                FROM
+                zeroy_quote_interrogation quote
+                LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+                LEFT JOIN zeroy_doctor doctor ON quote.doctor_id = doctor.id
+                WHERE
+                quote.source = 124
+                AND quote.create_time >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)
+                GROUP BY
+                DATE_FORMAT(quote.create_time, '%Y-%m-%d')
+                ) q ON p.date_val = q.date_val
+                ORDER BY
+                p.date_val ASC
+            </when>
+
+            <!-- 情况3：近24小时数据（按小时分组） -->
+            <otherwise>
+                SELECT
+                DATE_FORMAT(p.date_val, '%m-%d %H') AS time_group,
+                COALESCE(q.count, 0) AS count
+                FROM (
+                -- 使用参数表生成24小时序列
+                SELECT DATE_SUB(NOW(), INTERVAL 23 HOUR) AS date_val
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 22 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 21 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 20 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 19 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 18 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 17 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 16 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 15 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 14 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 13 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 12 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 11 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 10 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 9 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 8 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 7 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 6 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 5 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 4 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 3 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 2 HOUR)
+                UNION ALL SELECT DATE_SUB(NOW(), INTERVAL 1 HOUR)
+                UNION ALL SELECT NOW()
+                ) p
+                LEFT JOIN (
+                SELECT
+                DATE_FORMAT(quote.create_time, '%m-%d %H') AS date_val,
+                COUNT(quote.id) AS count
+                FROM
+                zeroy_quote_interrogation quote
+                LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+                LEFT JOIN zeroy_doctor doctor ON quote.doctor_id = doctor.id
+                WHERE
+                quote.source = 124
+                AND quote.create_time >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+                GROUP BY
+                DATE_FORMAT(quote.create_time, '%m-%d %H')
+                ) q ON DATE_FORMAT(p.date_val, '%m-%d %H') = q.date_val
+                ORDER BY
+                p.date_val ASC
+            </otherwise>
+        </choose>
+    </select>
+
+
+    <select id="jdDoctorData" resultType="com.zeroy.huamei.hospital.medicalRecord.vo.MedicalRecordDoctorVO">
+        -- 合并同一医生的多种角色，且确保doctorId不为空
+        SELECT
+            doctorId,
+            doctorName,
+            userType,
+            GROUP_CONCAT(DISTINCT doctorType ORDER BY doctorType) AS allRoles,
+            MAX(label) AS label  -- 使用MAX是因为GROUP BY需要聚合函数，同一医生的label应唯一
+        FROM (
+                 -- 主医生数据（过滤空ID）
+                 SELECT DISTINCT
+                     q.doctor_id AS doctorId,
+                     d.`name` AS doctorName,
+                     u.user_type AS userType,
+                     '主医生' AS doctorType,
+                     u.label AS label  -- 添加label字段
+                 FROM zeroy_quote_interrogation q
+                          LEFT JOIN zeroy_doctor d ON q.doctor_id = d.id
+                          LEFT JOIN zeroy_userinfo u ON d.user_id = u.id  -- 关联用户信息表
+                 WHERE q.source = 124
+                   AND q.doctor_id IS NOT NULL
+                   AND d.id IS NOT NULL
+
+                 UNION ALL
+
+                 -- 审核医生数据（过滤空ID）
+                 SELECT DISTINCT
+                     pre.examine_doctor_id AS doctorId,
+                     d.`name` AS doctorName,
+                     u.user_type AS userType,
+                     '审核医生' AS doctorType,
+                     u.label AS label  -- 添加label字段
+                 FROM zeroy_quote_interrogation q
+                          LEFT JOIN prescription pre ON q.id = pre.interrogation_id
+                          LEFT JOIN zeroy_doctor d ON pre.examine_doctor_id = d.id
+                          LEFT JOIN zeroy_userinfo u ON d.user_id = u.id  -- 关联用户信息表
+                 WHERE q.source = 124
+                   AND pre.examine_doctor_id IS NOT NULL
+                   AND d.id IS NOT NULL
+
+                 UNION ALL
+
+                 -- 复核医生数据（过滤空ID）
+                 SELECT DISTINCT
+                     pre.review_doctor_id AS doctorId,
+                     d.`name` AS doctorName,
+                     u.user_type AS userType,
+                     '复核医生' AS doctorType,
+                     u.label AS label  -- 添加label字段
+                 FROM zeroy_quote_interrogation q
+                          LEFT JOIN prescription pre ON q.id = pre.interrogation_id
+                          LEFT JOIN zeroy_doctor d ON pre.review_doctor_id = d.id
+                          LEFT JOIN zeroy_userinfo u ON d.user_id = u.id  -- 关联用户信息表
+                 WHERE q.source = 124
+                   AND pre.review_doctor_id IS NOT NULL
+                   AND d.id IS NOT NULL
+             ) AS doctor_roles
+        GROUP BY doctorId, doctorName, userType
+        ORDER BY CONVERT(doctorName USING gbk) ASC
+            LIMIT ${(pageNo-1)*pageSize},${pageSize}
+    </select>
+
+
+    <select id="jdDoctorDataExportXls" resultType="com.zeroy.huamei.hospital.medicalRecord.vo.MedicalRecordDoctorVO">
+        -- 合并同一医生的多种角色，且确保doctorId不为空
+        SELECT
+            doctorId,
+            doctorName,
+            userType,
+            GROUP_CONCAT(DISTINCT doctorType ORDER BY doctorType) AS allRoles,
+            MAX(label) AS label  -- 使用MAX是因为GROUP BY需要聚合函数，同一医生的label应唯一
+        FROM (
+                 -- 主医生数据（过滤空ID）
+                 SELECT DISTINCT
+                     q.doctor_id AS doctorId,
+                     d.`name` AS doctorName,
+                     u.user_type AS userType,
+                     '主医生' AS doctorType,
+                     u.label AS label  -- 添加label字段
+                 FROM zeroy_quote_interrogation q
+                          LEFT JOIN zeroy_doctor d ON q.doctor_id = d.id
+                          LEFT JOIN zeroy_userinfo u ON d.user_id = u.id  -- 关联用户信息表
+                 WHERE q.source = 124
+                   AND q.doctor_id IS NOT NULL
+                   AND d.id IS NOT NULL
+
+                 UNION ALL
+
+                 -- 审核医生数据（过滤空ID）
+                 SELECT DISTINCT
+                     pre.examine_doctor_id AS doctorId,
+                     d.`name` AS doctorName,
+                     u.user_type AS userType,
+                     '审核医生' AS doctorType,
+                     u.label AS label  -- 添加label字段
+                 FROM zeroy_quote_interrogation q
+                          LEFT JOIN prescription pre ON q.id = pre.interrogation_id
+                          LEFT JOIN zeroy_doctor d ON pre.examine_doctor_id = d.id
+                          LEFT JOIN zeroy_userinfo u ON d.user_id = u.id  -- 关联用户信息表
+                 WHERE q.source = 124
+                   AND pre.examine_doctor_id IS NOT NULL
+                   AND d.id IS NOT NULL
+
+                 UNION ALL
+
+                 -- 复核医生数据（过滤空ID）
+                 SELECT DISTINCT
+                     pre.review_doctor_id AS doctorId,
+                     d.`name` AS doctorName,
+                     u.user_type AS userType,
+                     '复核医生' AS doctorType,
+                     u.label AS label  -- 添加label字段
+                 FROM zeroy_quote_interrogation q
+                          LEFT JOIN prescription pre ON q.id = pre.interrogation_id
+                          LEFT JOIN zeroy_doctor d ON pre.review_doctor_id = d.id
+                          LEFT JOIN zeroy_userinfo u ON d.user_id = u.id  -- 关联用户信息表
+                 WHERE q.source = 124
+                   AND pre.review_doctor_id IS NOT NULL
+                   AND d.id IS NOT NULL
+             ) AS doctor_roles
+        GROUP BY doctorId, doctorName, userType
+        ORDER BY CONVERT(doctorName USING gbk) ASC
+    </select>
+
+    <select id="jdDoctorDataCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) AS total_records
+        FROM (
+                 SELECT doctorId,
+                        doctorName,
+                        userType,
+                        GROUP_CONCAT(DISTINCT doctorType ORDER BY doctorType) AS allRoles,
+                        MAX(label)                                            AS label
+                 FROM (
+                          -- 主医生数据
+                          SELECT DISTINCT q.doctor_id AS doctorId,
+                                          d.`name`    AS doctorName,
+                                          u.user_type AS userType,
+                                          '主医生'       AS doctorType,
+                                          u.label     AS label
+                          FROM zeroy_quote_interrogation q
+                                   LEFT JOIN zeroy_doctor d ON q.doctor_id = d.id
+                                   LEFT JOIN zeroy_userinfo u ON d.user_id = u.id
+                          WHERE q.source = 124
+                            AND q.doctor_id IS NOT NULL
+                            AND d.id IS NOT NULL
+
+                          UNION ALL
+
+                          -- 审核医生数据
+                          SELECT DISTINCT pre.examine_doctor_id AS doctorId,
+                                          d.`name`              AS doctorName,
+                                          u.user_type           AS userType,
+                                          '审核医生'                AS doctorType,
+                                          u.label               AS label
+                          FROM zeroy_quote_interrogation q
+                                   LEFT JOIN prescription pre ON q.id = pre.interrogation_id
+                                   LEFT JOIN zeroy_doctor d ON pre.examine_doctor_id = d.id
+                                   LEFT JOIN zeroy_userinfo u ON d.user_id = u.id
+                          WHERE q.source = 124
+                            AND pre.examine_doctor_id IS NOT NULL
+                            AND d.id IS NOT NULL
+
+                          UNION ALL
+
+                          -- 复核医生数据
+                          SELECT DISTINCT pre.review_doctor_id AS doctorId,
+                                          d.`name`             AS doctorName,
+                                          u.user_type          AS userType,
+                                          '复核医生'               AS doctorType,
+                                          u.label              AS label
+                          FROM zeroy_quote_interrogation q
+                                   LEFT JOIN prescription pre ON q.id = pre.interrogation_id
+                                   LEFT JOIN zeroy_doctor d ON pre.review_doctor_id = d.id
+                                   LEFT JOIN zeroy_userinfo u ON d.user_id = u.id
+                          WHERE q.source = 124
+                            AND pre.review_doctor_id IS NOT NULL
+                            AND d.id IS NOT NULL
+                      ) AS doctor_roles
+                 GROUP BY doctorId, doctorName, userType
+                 ORDER BY CONVERT(doctorName USING gbk) ASC
+             ) AS total;
+    </select>
+</mapper>

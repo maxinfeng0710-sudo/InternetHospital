@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.rpc.jiuzt.mapper.JiuztPrescriptionMapper">
+
+    <select id="getByOrderNo" resultType="com.zeroy.huamei.hospital.rpc.jiuzt.entity.JiuztPrescription">
+        SELECT
+            *
+        FROM
+            jiuzt_prescription
+        WHERE
+                ID = (
+                SELECT
+                    jiuzt_prescription_id
+                FROM
+                    jiuzt_order
+                WHERE
+                    order_no = #{orderNo}
+            )
+    </select>
+</mapper>

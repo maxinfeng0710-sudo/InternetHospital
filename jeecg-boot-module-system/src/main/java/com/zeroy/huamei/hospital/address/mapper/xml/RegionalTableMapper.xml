@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.address.mapper.RegionalTableMapper">
+
+    <select id="regionalTableVOList" parameterType="java.lang.String" resultType="com.zeroy.huamei.hospital.address.vo.RegionalTableVO">
+        SELECT
+            province.code AS provinceCode,       -- 省编码
+            province.area_name AS provinceName, -- 省名称
+            city.code AS cityCode,              -- 市编码
+            city.area_name AS cityName,         -- 市名称
+            district.code AS districtCode,      -- 区/县编码
+            district.area_name AS districtName  -- 区/县名称
+        FROM
+            regional_table district
+                LEFT JOIN
+            regional_table city ON district.manager_code = city.code
+                LEFT JOIN
+            regional_table province ON city.manager_code = province.code
+        WHERE
+            district.code =  #{code}
+   </select>
+
+
+</mapper>

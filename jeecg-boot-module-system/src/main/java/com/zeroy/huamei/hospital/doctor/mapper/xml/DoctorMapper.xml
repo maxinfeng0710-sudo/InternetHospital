@@ -1,0 +1,683 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.doctor.mapper.DoctorMapper">
+
+	<select id="countDrugInChinesePrescription" resultType="java.lang.Integer">
+		SELECT
+			COUNT(1)
+		FROM
+			zeroy_centreprescription
+		WHERE
+			leechdomdetailno = #{drugId}
+		AND
+			prescriptionnumber = #{prescriptionNumber}
+	</select>
+
+	<update id="updateChinesePrescription">
+		UPDATE
+			zeroy_centreprescription
+		SET
+			secondarydose=#{secondaryDose}
+		WHERE
+			leechdomdetailno=#{drugId}
+		  AND
+			prescriptionnumber=#{prescriptionNnumber}
+	</update>
+
+	<select id="getChineseCaseSortNumber" resultType="java.lang.Integer">
+		SELECT
+			max(cfsort)
+		FROM
+			zeroy_centreprescription
+		WHERE
+			prescriptionnumber=#{number}
+	</select>
+
+	<select id="getById" resultType="com.zeroy.huamei.hospital.zeroyUserinfo.entity.ZeroyUserinfo">
+		SELECT
+			user_id,
+			user_name
+		FROM zeroy_userinfo
+		WHERE user_id = #{id}
+	</select>
+
+	<select id="getInquiryInfoById" resultType="com.zeroy.huamei.hospital.doctor.vo.InquiryInfoVO">
+		SELECT
+			interrogation_state
+		FROM
+			zeroy_quote_interrogation
+		WHERE
+			id = #{id}
+	</select>
+
+	<select id="getDoctorByPhone" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorLoginVO">
+		SELECT
+			e.id,
+			e.face_compare
+		FROM
+			zeroy_userinfo a
+			LEFT JOIN zeroy_doctor e ON a.id = e.user_id
+		WHERE
+			a.user_account = #{phone} AND a.sys_org_code=#{orgCode}
+	</select>
+
+
+	<select id="getDoctorByPhoneOrAccount" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorLoginVO">
+		SELECT
+			e.id,
+			e.face_compare
+		FROM
+			zeroy_userinfo a
+				LEFT JOIN zeroy_doctor e ON a.id = e.user_id
+		WHERE
+			a.user_account = #{phone}
+	</select>
+
+    <select id="getTopDoctorList" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorTopVO">
+		SELECT
+			A.id,
+			D.user_type,
+			D.is_gp,
+			A.`name` AS doctorName,
+			A.professional_title,
+			A.brief_introduction,
+			A.specialty,
+			A.avatar,
+			B.`name` AS hospitalName,
+			A.scgedule,
+			B.`level`,
+			C.organization_name,
+			A.image_fee,
+			A.phone_fee,
+			A.video_fee,
+			A.is_recommend,
+			D.is_open_phone,
+			D.is_open_video,
+			D.is_open_graphic,
+			D.id_card,
+		    (
+				SELECT
+				COUNT(*)
+				FROM
+				zeroy_quote_interrogation
+				WHERE
+				doctor_id = A.id
+			) AS interrogationNumber
+		FROM
+		zeroy_doctor A
+		LEFT JOIN zeroy_userinfo D ON D.id = A.user_id
+		LEFT JOIN zeroy_organization C ON D.organization_id = C.id
+		LEFT JOIN zeroy_hospital B ON C.institution_id = B.id
+		WHERE
+			D.is_enabled = TRUE
+			AND A.is_recommend = TRUE
+		    AND D.is_show = TRUE
+		<if test="hospitalId != null">
+			AND B.id = #{hospitalId}
+		</if>
+		LIMIT 8
+	</select>
+
+    <select id="searchDoctorList" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorTopVO">
+		SELECT
+			A.id,
+			D.user_type,
+			D.is_gp,
+			A.`name` AS doctorName,
+			A.professional_title,
+			A.brief_introduction,
+			A.specialty,
+			A.avatar,
+			B.`name` AS hospitalName,
+			A.scgedule,
+			B.`level`,
+			C.organization_name,
+			A.image_fee,
+			A.phone_fee,
+			A.video_fee,
+			A.is_recommend,
+			D.is_open_phone,
+			D.is_open_video,
+			D.id_card,
+			(
+				SELECT
+					COUNT(*)
+				FROM
+					zeroy_quote_interrogation
+				WHERE
+					doctor_id = A.id
+			) AS interrogationNumber
+		FROM
+			zeroy_doctor A
+		LEFT JOIN zeroy_userinfo D ON D.id = A.user_id
+		LEFT JOIN zeroy_organization C ON D.organization_id = C.id
+		LEFT JOIN zeroy_hospital B ON C.institution_id = B.id
+		WHERE
+		D.is_enabled = TRUE
+		AND D.is_show = TRUE
+		<if test="hospitalId != null">
+			AND B.id = #{hospitalId}
+		</if>
+		<if test="search!=null and search!=''">
+			AND (
+				A.`name` like CONCAT(CONCAT('%', #{search}), '%')
+				OR
+				C.organization_name like CONCAT(CONCAT('%', #{search}), '%')
+			)
+		</if>
+	</select>
+
+	<select id="listDoctors" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorTopVO">
+		SELECT
+			A.id,
+			D.user_type,
+			D.is_gp,
+			A.`name` AS doctorName,
+			A.professional_title,
+			A.brief_introduction,
+			A.specialty,
+			A.avatar,
+			B.`name` AS hospitalName,
+			A.scgedule,
+			B.`level`,
+			C.organization_name,
+			A.image_fee,
+			A.phone_fee,
+			A.video_fee,
+			A.is_recommend,
+			D.is_open_phone,
+			D.is_open_video,
+			D.id_card,
+			(
+			SELECT
+				COUNT(*)
+			FROM
+				zeroy_quote_interrogation
+			WHERE
+				doctor_id = A.id
+			) AS interrogationNumber,
+			(SELECT COUNT(*) FROM zeroy_evaluation WHERE DOCTOR_ID = A.id) AS evaluationNumber
+		FROM
+			zeroy_doctor A
+		LEFT JOIN zeroy_userinfo D ON D.id = A.user_id
+		LEFT JOIN zeroy_organization C ON D.organization_id = C.id
+		LEFT JOIN zeroy_hospital B ON C.institution_id = B.id
+		WHERE
+		D.is_enabled = TRUE
+		AND D.is_show = TRUE
+		<if test="query.hospitalId != null">
+			AND B.id = #{query.hospitalId}
+		</if>
+		<if test="query.departmentId != null">
+			AND C.id = #{query.departmentId}
+		</if>
+		<if test="query.serviceType == 2 ">
+			AND D.is_open_video = true
+		</if>
+		<if test="query.serviceType == 3 ">
+			AND D.is_open_phone = true
+		</if>
+		<if test="query.doctorTitle!=null and query.doctorTitle!=''">
+			AND A.professional_title = #{query.doctorTitle}
+		</if>
+		<if test="query.sortBy!=null and query.sortBy!=''">
+			ORDER BY #{query.soryBy} DESC
+		</if>
+		limit ${(query.page - 1) * query.pageSize},${query.pageSize}
+	</select>
+
+	<select id="getDoctorDetail" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorDetailVO">
+		SELECT
+			A.id,
+			A.`name` AS doctor_name,
+			A.professional_title,
+			A.specialty,
+			A.brief_introduction,
+			A.avatar,
+			C.organization_name,
+		    A.work_number,
+			D.is_open_phone,
+			D.is_open_video,
+			D.is_open_graphic,
+			A.image_fee,
+			A.phone_fee,
+			A.video_fee,(
+				SELECT
+					COUNT(*)
+				FROM
+					zeroy_quote_interrogation
+				WHERE
+					doctor_id = A.id
+			) AS interrogationNumber,
+			B.name AS hospitalName
+		FROM
+			zeroy_doctor A
+			LEFT JOIN zeroy_userinfo D ON A.user_id = D.id
+			LEFT JOIN zeroy_organization C ON D.organization_id = C.id
+			LEFT JOIN zeroy_hospital B ON B.id = C.institution_id
+		where
+			A.id = #{id}
+	</select>
+
+	<select id="getDoctorDetails" resultType="com.zeroy.huamei.hospital.doctor.vo.DoctorDetailVO">
+		SELECT
+			e.cert_number,
+			e.id,
+			a.user_account,
+			e.`name` AS doctor_name,
+			a.user_type,
+			a.telephone,
+			a.id_card,
+			a.is_open_phone,
+			a.is_open_video,
+			a.is_open_graphic,
+			a.is_enabled,
+			b.`name` AS institution_name,
+			c.organization_name,
+			e.avatar,
+			e.professional_title,
+			e.brief_introduction,
+			e.specialty,
+			e.scgedule,
+		    a.organization_id,
+		    c.institution_id,
+		    a.is_gp,
+			a.is_ophthalmology_jurisdiction,
+			e.dispatches_status
+		FROM
+			zeroy_userinfo a
+				LEFT JOIN zeroy_organization c ON a.organization_id = c.id
+				LEFT JOIN zeroy_hospital b ON c.institution_id = b.id
+				LEFT JOIN zeroy_doctor e ON a.id = e.user_id
+		WHERE
+			a.telephone = #{phone}
+	</select>
+
+	<select id="getAllStatusByDoctor" resultType="com.zeroy.huamei.hospital.doctor.vo.StatisticsVO">
+		SELECT
+			sum( CASE type WHEN 'today' THEN number ELSE 0 END ) numberToday,
+			sum( CASE type WHEN 'total' THEN number ELSE 0 END ) numberAll,
+			sum( CASE type WHEN 'waiting' THEN number ELSE 0 END ) numberWaiting,
+			sum( CASE type WHEN 'onGoing' THEN number ELSE 0 END ) numberOnGoing,
+			sum( CASE type WHEN 'cancel' THEN number ELSE 0 END ) numberCancel,
+			sum( CASE type WHEN 'examine' THEN number ELSE 0 END ) numberExamine
+		FROM
+		(
+			SELECT
+				COUNT(*) AS number,
+				'today' AS type
+			FROM
+				zeroy_quote_interrogation
+			WHERE
+				m_type <![CDATA[ <> ]]> 0
+			AND create_time <![CDATA[ >= ]]> #{startTime}
+			AND create_time <![CDATA[ <= ]]> #{endTime}
+			AND doctor_id = #{id}
+			AND interrogation_state = 4
+		UNION ALL
+			SELECT
+				COUNT(*) AS number,
+				'total' AS type
+			FROM
+				zeroy_quote_interrogation
+			WHERE
+				doctor_id = #{id}
+			AND interrogation_state = 4
+		UNION ALL
+			SELECT
+				COUNT(*) AS number,
+				'waiting' AS type
+			FROM
+				zeroy_quote_interrogation
+			WHERE
+				m_type = 1
+                AND UNIX_TIMESTAMP(create_time) + 5 &lt;= UNIX_TIMESTAMP(NOW())
+				<if test="isGp == true">
+					AND (
+					doctor_id = #{id}
+					OR
+					doctor_id IS NULL
+					)
+				</if>
+				<if test="isGp == false">
+					AND doctor_id = #{id}
+				</if>
+				<if test="sources != null and sources.size() > 0">
+					AND (
+					doctor_id = #{id}
+					OR
+					source in
+					<foreach collection="sources" item="item" open="(" close=")" separator="," >
+						#{item}
+					</foreach>
+					)
+				</if>
+				AND interrogation_state = 0
+		UNION ALL
+			SELECT
+				COUNT(*) AS number,
+				'onGoing' AS type
+			FROM
+				zeroy_quote_interrogation
+			WHERE
+				doctor_id = #{id}
+			  AND interrogation_state = 3
+		UNION ALL
+			SELECT
+				COUNT(*) AS number,
+				'cancel' AS type
+			FROM
+				zeroy_quote_interrogation
+			WHERE
+				doctor_id = #{id}
+			  AND interrogation_state = 5
+		UNION ALL
+			SELECT
+				COUNT(1) AS number,
+				'examine' AS type
+			FROM
+				prescription
+                LEFT JOIN zeroy_quote_interrogation quote ON quote.id = prescription.interrogation_id
+			WHERE
+				(`status` = 1
+			   OR (
+					`status` = 4
+					AND examine_doctor_id != #{id}
+				))
+                <if test="sources != null and sources.size() > 0">
+                    AND
+                    quote.source in
+                    <foreach collection="sources" item="item" open="(" close=")" separator="," >
+                        #{item}
+                    </foreach>
+                </if>
+		)A
+	</select>
+    <select id="getCaseUnreviewedList"
+            resultType="com.zeroy.huamei.hospital.prescription.vo.PrescriptionCardVO">
+		SELECT
+		    p.id,
+			p.interrogation_id,
+			p.opening_date,
+			record.diagnosis,
+			record.diagnostic_code,
+		    record.syndrome_type,
+			record.history_of_present_illness,
+			record.weight,
+			record.past_history,
+			record.family_history,
+			record.allergy_history,
+			record.doctor_advice,
+			p.open_doctor_id,
+			doc.name AS openDoctorName,
+			p.examine_doctor_id,
+			p.review_doctor_id,
+			p.remark,
+			p.`status`,
+			p.suggest,
+		    p.recipe_type,
+			quote.person_id,
+			family.`name`,
+		    family.id_card,
+			family.id_card_type,
+			family.sex AS patient_sex,
+			family.birthday,
+			org.organization_name,
+			quote.outpatient_no,
+			quote.interrogation_question,
+			quote.interrogation_state
+		FROM
+			prescription p
+		LEFT JOIN zeroy_quote_interrogation quote ON quote.id = p.interrogation_id
+		LEFT JOIN zeroy_doctor doc ON quote.doctor_id = doc.id
+		LEFT JOIN zeroy_userinfo usr ON usr.id = doc.user_id
+		LEFT JOIN zeroy_organization org ON usr.organization_id = org.id
+		LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+		LEFT JOIN zeroy_medical_record record ON record.interrogation_id = quote.id
+		<where>
+			<if test="status != null">
+				<if test="status == 2">
+					AND p.status IN (2,9)
+				</if>
+				<if test="status != 2">
+					AND p.status = #{status}
+				</if>
+			</if>
+			<if test="status == 2 || status == 3 || status == 9">
+				AND (
+				    p.examine_doctor_id = #{doctorId}
+					OR
+					p.review_doctor_id = #{doctorId}
+				)
+			</if>
+			<if test="status == 4">
+				AND p.examine_doctor_id != #{doctorId}
+			</if>
+            <if test="sources != null and sources.size() > 0">
+                AND
+                quote.source in
+                <foreach collection="sources" item="item" open="(" close=")" separator="," >
+                    #{item}
+                </foreach>
+            </if>
+		</where>
+		ORDER BY p.update_time DESC
+
+	</select>
+
+	<select id="getCaseUnreviewedViewList"
+			resultType="com.zeroy.huamei.hospital.prescription.vo.PrescriptionCardVO">
+		SELECT
+		p.id,
+		p.interrogation_id,
+		p.opening_date,
+		record.diagnosis,
+		record.diagnostic_code,
+		record.syndrome_type,
+		record.history_of_present_illness,
+		record.weight,
+		record.past_history,
+		record.family_history,
+		record.allergy_history,
+		record.doctor_advice,
+		p.open_doctor_id,
+		doc.name AS openDoctorName,
+		p.examine_doctor_id,
+		p.review_doctor_id,
+		p.remark,
+		p.`status`,
+		p.suggest,
+		p.recipe_type,
+		quote.person_id,
+		family.`name`,
+		family.id_card,
+		family.id_card_type,
+		family.sex AS patient_sex,
+		family.birthday,
+		org.organization_name,
+		quote.outpatient_no,
+		quote.interrogation_question,
+		quote.interrogation_state
+		FROM
+		prescription p
+		LEFT JOIN zeroy_quote_interrogation quote ON quote.id = p.interrogation_id
+		LEFT JOIN zeroy_doctor doc ON quote.doctor_id = doc.id
+		LEFT JOIN zeroy_userinfo usr ON usr.id = doc.user_id
+		LEFT JOIN zeroy_organization org ON usr.organization_id = org.id
+		LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+		LEFT JOIN zeroy_medical_record record ON record.interrogation_id = quote.id
+		<where>
+			<if test="status != null">
+				<if test="status == 2">
+					AND p.status IN (2,9)
+				</if>
+				<if test="status != 2">
+					AND p.status = #{status}
+				</if>
+			</if>
+			<if test="status == 2 || status == 3 || status == 9">
+				AND (
+				p.examine_doctor_id = #{doctorId}
+				OR
+				p.review_doctor_id = #{doctorId}
+				)
+			</if>
+			<if test="status == 4">
+				AND p.examine_doctor_id != #{doctorId}
+			</if>
+		</where>
+		ORDER BY p.opening_date DESC
+
+	</select>
+
+	<select id="getCaseList" resultType="com.zeroy.huamei.hospital.prescription.vo.PrescriptionCardVO">
+		SELECT
+			pres.id,
+			pres.remark,
+			quote.m_type,
+			quote.person_id,
+			quote.suggest,
+			quote.interrogation_question,
+			quote.interrogation_state,
+		    quote.interrogation_type,
+			quote.outpatient_no,
+			family.`name`,
+			family.id_card,
+			family.id_card_type,
+			family.sex AS patient_sex,
+			family.birthday,
+			org.organization_name,
+			pres.examine_doctor_id,
+			pres.express_status,
+			pres.opening_date,
+			pres.`status`,
+			pres.recipe_type,
+			record.id AS medical_record_id,
+			record.doctor_advice,
+			pres.interrogation_id,
+			pres.medical_source
+		FROM
+			prescription pres
+				LEFT JOIN zeroy_quote_interrogation quote ON quote.id = pres.interrogation_id
+				LEFT JOIN zeroy_doctor doc ON quote.doctor_id = doc.id
+				LEFT JOIN zeroy_userinfo usr ON doc.user_id = usr.id
+				LEFT JOIN zeroy_organization org ON org.id = usr.organization_id
+				LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+				LEFT JOIN zeroy_medical_record record ON record.interrogation_id = quote.id
+		WHERE
+			usr.telephone = #{phone}
+		ORDER BY
+			pres.opening_date DESC
+	</select>
+	<select id="getInquriesList"
+			resultType="com.zeroy.huamei.hospital.quoteinterrogation.vo.QuoteInterrogationDoctorCardVO">
+		SELECT
+			D.person_id,
+			D.statue,
+			F.`name`,
+			F.telephone,
+			F.id_card,
+			F.sex AS patient_sex,
+			F.birthday,
+			F.id_card_type,
+			D.id,
+			D.outpatient_no,
+			D.interrogation_question,
+			D.interrogation_price,
+			D.create_time,
+			D.doctor_id,
+			D.receive_time,
+			D.interrogation_type,
+			D.business_is_enabled AS isSaveSummary,
+			D.need_summary AS needSummary,
+			D.interrogation_state,
+			D.m_type,
+			D.familyfiles_id,
+			F.supervision_id_card,
+			F.supervision_name,
+		    B.avatar AS photo,
+		    D.is_further_consultation,
+			D.time_of_onset,
+		    D.source
+		FROM
+			zeroy_quote_interrogation D
+				LEFT JOIN zeroy_person B ON D.person_id = B.id
+				LEFT JOIN zeroy_familyfiles F ON D.familyfiles_id = F.id
+		WHERE
+			D.interrogation_state = #{type}
+			<if test="isGp == true">
+				AND (
+					D.doctor_id = #{id}
+				    OR
+					D.doctor_id IS NULL
+				)
+			</if>
+			<if test="isGp == false">
+				AND D.doctor_id = #{id}
+			</if>
+			<if test="type != 5">
+				AND D.m_type = 1
+			</if>
+			<if test="type == 0 and sources != null and sources.size() > 0">
+				AND (
+					D.doctor_id = #{id}
+					OR
+					D.source in
+					<foreach collection="sources" item="item" open="(" close=")" separator="," >
+						#{item}
+					</foreach>
+				)
+			</if>
+		ORDER BY
+			D.create_time DESC
+	</select>
+
+
+	<select id="getInquries"
+			resultType="com.zeroy.huamei.hospital.quoteinterrogation.vo.QuoteInterrogationDoctorCardVO">
+		SELECT
+		D.person_id,
+		F.`name`,
+		F.telephone,
+		F.id_card,
+		D.id,
+		D.outpatient_no,
+		D.interrogation_question,
+		D.interrogation_price,
+		D.create_time,
+		D.doctor_id,
+		D.receive_time,
+		D.interrogation_type,
+		D.business_is_enabled AS isSaveSummary,
+		D.need_summary AS needSummary,
+		D.interrogation_state,
+		D.m_type,
+		D.familyfiles_id,
+		F.supervision_id_card,
+		F.supervision_name,
+		B.avatar AS photo,
+		D.is_further_consultation,
+		D.time_of_onset,
+		D.source
+		FROM
+		zeroy_quote_interrogation D
+		LEFT JOIN zeroy_person B ON D.person_id = B.id
+		LEFT JOIN zeroy_familyfiles F ON D.familyfiles_id = F.id
+		WHERE
+		D.interrogation_state IN ('0','3')
+		AND D.id = #{interrogationId}
+		<if test="isGp == true">
+			AND (
+			D.doctor_id = #{id}
+			OR
+			D.doctor_id IS NULL
+			)
+		</if>
+		<if test="isGp == false">
+			AND D.doctor_id = #{id}
+		</if>
+		AND D.m_type = 1
+		ORDER BY
+		D.create_time DESC
+	</select>
+</mapper>

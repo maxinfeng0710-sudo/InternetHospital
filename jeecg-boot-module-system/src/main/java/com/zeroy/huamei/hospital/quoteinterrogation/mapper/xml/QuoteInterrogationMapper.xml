@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.quoteinterrogation.mapper.QuoteInterrogationMapper">
+	
+	<select id="findListByNewPage" resultMap="findDataByCondition">
+        SELECT
+            A.interrogation_type,
+            A.person_id,
+            B.`name`,
+            A.interrogation_question,
+            A.create_time,
+            A.id
+        FROM
+            zeroy_quote_interrogation A
+        LEFT JOIN zeroy_person B ON A.person_id = B.id
+        ${ew.customSqlSegment}
+    </select>
+    
+	<select id="queryQuoteInterrogationList"  resultType="com.zeroy.huamei.hospital.quoteinterrogation.vo.QuoteInterrogationListVO">
+        SELECT
+            H.`name`,
+            A.user_name,
+            B.interrogation_question,
+            B.create_time,
+            B.receive_time,
+            B.interrogation_type,
+            H.id_card
+        FROM
+            zeroy_userinfo A
+                LEFT JOIN zeroy_doctor doc ON doc.user_id = A.id
+                JOIN zeroy_quote_interrogation B ON doc.id = B.doctor_id
+                LEFT JOIN zeroy_organization D ON A.organization_id = D.id
+                LEFT JOIN zeroy_familyfiles H ON B.familyfiles_id = H.id
+        ${ew.customSqlSegment}
+    </select>
+    
+    <!--获取派工单信息映射-->
+    <resultMap id="findDataByCondition" type="com.zeroy.huamei.hospital.quoteinterrogation.vo.QuoteInterrogationListVO">
+        <result column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="interrogation_type" property="interrogationType"/>
+        <result column="person_id" property="personId"/>
+        <result column="interrogation_question" property="interrogationQuestion"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+
+    <!--患者查询我的问诊单VO对象映射-->
+    <resultMap id="InquiryVO" type="com.zeroy.huamei.hospital.patient.vo.InquiryVO">
+        <result column="name" property="name"/>
+        <result column="id_card" property="idCard"/>
+        <result column="relationship" property="relationship"/>
+        <result column="interrogationId" property="interrogationId"/>
+        <result column="doctor_id" property="doctorId"/>
+        <result column="outpatient_no" property="outpatientNo"/>
+        <result column="interrogation_question" property="interrogationQuestion"/>
+        <result column="interrogation_price" property="interrogationPrice"/>
+        <result column="create_time" property="createTime"/>
+        <result column="interrogation_state" property="interrogationState"/>
+        <result column="interrogation_type" property="interrogationType"/>
+        <result column="m_type" property="mType"/>
+        <result column="is_pj" property="isPj"/>
+        <result column="doctorName" property="doctorName"/>
+        <result column="doctorAvatar" property="doctorAvatar"/>
+        <result column="professional_title" property="professionalTitle"/>
+        <result column="is_gp" property="isGp"/>
+        <result column="organization_name" property="organizationName"/>
+        <result column="id" property="id"/>
+    </resultMap>
+
+    <select id="getMyInquiries" resultMap="InquiryVO">
+        SELECT
+            H.`name`,
+            H.id_card,
+            H.id_card_type,
+            H.birthday,
+            H.sex AS patient_sex,
+            H.relationship,
+            A.id AS interrogationId,
+            A.doctor_id,
+            A.outpatient_no,
+            A.interrogation_question,
+            A.interrogation_price,
+            A.create_time,
+            A.interrogation_state,
+            A.interrogation_type,
+            A.m_type,
+            A.is_pj,
+            C.name AS doctorName,
+            C.avatar AS doctorAvatar,
+            C.professional_title,
+            E.is_gp,
+            D.organization_name
+
+        FROM
+            zeroy_quote_interrogation A
+        LEFT JOIN zeroy_doctor C ON A.doctor_id = C.id
+        LEFT JOIN zeroy_userinfo E ON E.id = C.user_id
+        LEFT JOIN zeroy_organization D ON E.organization_id = D.id
+        LEFT JOIN zeroy_person P ON A.person_id = P.id
+        LEFT JOIN zeroy_familyfiles H ON A.familyfiles_id = H.id
+        WHERE
+            P.wechat_id = #{wechatId}
+        ORDER BY
+            A.create_time DESC
+    </select>
+
+
+    <select id="getJDMyInquiries" resultMap="InquiryVO">
+        SELECT
+            H.`name`,
+            H.id_card,
+            H.id_card_type,
+            H.birthday,
+            H.sex AS patient_sex,
+            H.relationship,
+            A.id AS interrogationId,
+            A.doctor_id,
+            A.outpatient_no,
+            A.interrogation_question,
+            A.interrogation_price,
+            A.create_time,
+            A.interrogation_state,
+            A.interrogation_type,
+            A.m_type,
+            A.is_pj,
+            C.name AS doctorName,
+            C.avatar AS doctorAvatar,
+            C.professional_title,
+            E.is_gp,
+            D.organization_name,
+            P.id
+
+        FROM
+            zeroy_quote_interrogation A
+                LEFT JOIN zeroy_doctor C ON A.doctor_id = C.id
+                LEFT JOIN zeroy_userinfo E ON E.id = C.user_id
+                LEFT JOIN zeroy_organization D ON E.organization_id = D.id
+                LEFT JOIN zeroy_person P ON A.person_id = P.id
+                LEFT JOIN zeroy_familyfiles H ON A.familyfiles_id = H.id
+        WHERE
+            A.id = #{diagId}
+        ORDER BY
+            A.create_time DESC
+    </select>
+
+    <select id="getInquiryCardByPhoneAndStatus"
+            resultType="com.zeroy.huamei.hospital.quoteinterrogation.vo.QuoteInterrogationPatientCardVO">
+        SELECT
+            quote.id,
+            quote.outpatient_no,
+            quote.interrogation_question,
+            quote.interrogation_price,
+            quote.create_time,
+            quote.interrogation_state,
+            quote.receive_time,
+            quote.interrogation_type,
+            quote.m_type,
+            quote.is_pj,
+            quote.last_diagnosis,
+            quote.wx_id,
+            quote.time_of_onset,
+            quote.doctor_id,
+            quote.person_id AS patient_id,
+            doctor.`name` AS doctor_name,
+            doctor.avatar AS doctor_avatar,
+            doctor.professional_title AS doctor_professional_title,
+            userinfo.is_gp,
+            org.organization_name,
+            family.id AS familyfilesId,
+            family.`name` AS patient_name,
+            family.sex AS sex,
+            family.birthday AS patient_birthday,
+            family.id_card_type AS patient_id_card_type,
+            family.id_card AS patient_id_card,
+            family.relationship AS patient_relationship
+        FROM
+            zeroy_quote_interrogation quote
+                LEFT JOIN zeroy_person person ON quote.person_id = person.id
+                LEFT JOIN zeroy_doctor doctor ON quote.doctor_id = doctor.id
+                LEFT JOIN zeroy_userinfo userinfo ON userinfo.id = doctor.user_id
+                LEFT JOIN zeroy_organization org ON org.id = userinfo.organization_id
+                LEFT JOIN zeroy_familyfiles family ON quote.familyfiles_id = family.id
+        WHERE
+            quote.m_type = 1
+        AND  person.wechat_id = #{wechatId}
+        AND quote.interrogation_state = #{inquiryStatus}
+        ORDER BY
+            quote.create_time DESC
+    </select>
+
+    <select id="listQuestion" resultType="com.zeroy.huamei.hospital.patient.vo.QuestionVO">
+        SELECT
+            A.id,
+            A.question,
+            B.`name` AS patientName,
+            A.create_time,
+            F.id AS doctor_id,
+            A.look_number,
+            (SELECT
+                    COUNT(*)
+                FROM
+                    zeroy_answer_info
+                WHERE
+                    question_id = A.id
+            ) AS answerNumber,
+            D.answer_text,
+            E.user_name AS doctorName,
+            F.professional_title,
+            G.organization_name,
+            H.`name` AS hospitalName,
+            F.avatar AS doctorAvatar
+        FROM
+            quick_questions A
+                LEFT JOIN zeroy_person B ON A.person_id = B.id
+                LEFT JOIN zeroy_answer_info D ON D.question_id = A.id
+                LEFT JOIN zeroy_doctor F ON D.doctor_id = F.id
+                LEFT JOIN zeroy_userinfo E ON F.user_id = E.id
+                LEFT JOIN zeroy_organization G ON E.organization_id = G.id
+                LEFT JOIN zeroy_hospital H ON G.institution_id = H.id
+        AND B.wechat_id = #{wechatId}
+        ORDER BY
+            A.create_time DESC
+    </select>
+
+    <select id="getInterrogations"
+            resultType="com.zeroy.huamei.hospital.quoteinterrogation.vo.QuickQuestionCardVO">
+        SELECT
+            c.`name` AS patient_name,
+            A.id,
+            B.answer_text,
+            A.question,
+            A.create_time,
+            F.id AS doctor_id,
+            A.look_number,
+            E.user_name AS doctorName,
+            F.professional_title,
+            G.organization_name,
+            H.`name` AS hospital_name,
+            (select count(1) from zeroy_answer_info where question_id = A.id) AS answerNumber,
+            F.avatar
+        FROM
+            quick_questions A
+                LEFT JOIN zeroy_person C ON A.person_id = C.id
+                LEFT JOIN zeroy_answer_info B ON B.question_id = A.id
+                LEFT JOIN zeroy_doctor F ON B.doctor_id = F.id
+                LEFT JOIN zeroy_userinfo E ON F.user_id = E.id
+                LEFT JOIN zeroy_organization G ON E.organization_id = G.id
+                LEFT JOIN zeroy_hospital H ON G.institution_id = H.id
+        ORDER BY
+            A.create_time DESC
+    </select>
+</mapper>

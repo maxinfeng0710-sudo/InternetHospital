@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: zeroy-system
+  profiles:
+    active: prod

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.thirdParty.shopAudit.mapper.ShopAuditMapper">
+
+    <select id="queryPageList" resultType="com.zeroy.huamei.hospital.thirdParty.shopAudit.vo.ShopAuditListVO">
+        SELECT
+        pharmacy_agg.id as shopId,
+        pharmacy_agg.source,
+        pharmacy_agg.name,
+        shop_audit.*
+        FROM
+        (
+        SELECT id, source, name
+        FROM zeroy_pharmacy
+        WHERE is_enabled = 1 AND source NOT IN ('19', '16')
+        UNION ALL
+        SELECT CONCAT(shop_id, '_', merchant_id) AS id, merchant_id AS source, merchant_name AS name
+        FROM weibao_shop
+        UNION ALL
+        SELECT CONCAT(id, '_', merchant_id) AS id, 19 AS source, merchant_name AS name
+        FROM yf_shop
+        ) AS pharmacy_agg
+        LEFT JOIN shop_audit
+        ON pharmacy_agg.id = shop_audit.pharmacy_id
+        <where>
+            <if test="codex.auditStatus!=null">
+                <if test="codex.auditStatus == 4">
+                    AND (shop_audit.audit_status IS NULL OR shop_audit.audit_status = 4)
+                </if>
+                <if test="codex.auditStatus == 2 || codex.auditStatus == 1 || codex.auditStatus == 0">
+                    AND shop_audit.audit_status = #{codex.auditStatus}
+                </if>
+            </if>
+            <if test="codex.name!=null and codex.name!=''">
+                AND pharmacy_agg.name like CONCAT(CONCAT('%', #{codex.name}), '%')
+            </if>
+            <if test="codex.shopId!=null and codex.shopId!=''">
+                AND pharmacy_agg.id = #{codex.shopId}
+            </if>
+        </where>
+    </select>
+
+</mapper>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.shop.mapper.OrderGoodsMapper">
+
+    <select id="countGoods" resultType="java.lang.Integer">
+        SELECT SUM(goods_count) FROM order_goods
+        WHERE order_id = #{orderId}
+    </select>
+</mapper>

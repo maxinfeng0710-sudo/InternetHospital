@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.zeroyUserinfo.mapper.ZeroyUserinfoMapper">
+
+    <select id="findListByNewPage" resultMap="findDataByCondition">
+        SELECT
+               A.*,
+               B.STATUS as userStatus,
+               C.login_status,
+               C.id AS doctorId
+        FROM zeroy_userinfo A
+            left join zeroy_certificates B ON A.id = B.user_id
+            left join zeroy_doctor C ON C.user_id = A.id
+            ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectByDoctorId" resultMap="findDataByCondition">
+        SELECT
+            *
+        FROM zeroy_userinfo
+        WHERE HISID = #{hisId}
+    </select>
+    
+    <resultMap id="findDataByCondition" type="com.zeroy.huamei.hospital.zeroyUserinfo.entity.ZeroyUserinfo">
+        <result column="is_gp" property="isGp"/>
+    </resultMap>
+
+
+    <select id="selectByDoctorPaiDanId" resultMap="findDataByCondition">
+        SELECT
+            zeroy_userinfo.id,
+            zeroy_doctor.id as doctorId,
+            zeroy_userinfo.telephone
+        FROM zeroy_userinfo
+                 INNER JOIN zeroy_doctor
+                            ON zeroy_doctor.user_id = zeroy_userinfo.id
+                 INNER JOIN r_doctor_channel
+                            ON r_doctor_channel.doctor_id = zeroy_doctor.id
+
+        where zeroy_userinfo.is_enabled = 1 and user_type IN (1,2) and zeroy_doctor.login_status = 1 and r_doctor_channel.channel = 178 and zeroy_doctor.dispatches_status = 1
+    </select>
+
+    <select id="selectByDoctorPaiDanIdXianXia" resultMap="findDataByCondition">
+        SELECT
+            zeroy_userinfo.id,
+            zeroy_doctor.id as doctorId,
+            zeroy_userinfo.telephone
+        FROM zeroy_userinfo
+                 INNER JOIN zeroy_doctor
+                            ON zeroy_doctor.user_id = zeroy_userinfo.id
+                 INNER JOIN r_doctor_channel
+                            ON r_doctor_channel.doctor_id = zeroy_doctor.id
+
+        where zeroy_userinfo.is_enabled = 1 and user_type IN (1,2) and zeroy_doctor.login_status = 1 and r_doctor_channel.channel = 141 and zeroy_doctor.dispatches_status = 1
+    </select>
+
+
+    <select id="selectByDoctorPaiDanIdNoXianXia" resultMap="findDataByCondition">
+        SELECT
+            zeroy_userinfo.id,
+            zeroy_doctor.id as doctorId,
+            zeroy_userinfo.telephone
+        FROM zeroy_userinfo
+                 INNER JOIN zeroy_doctor
+                            ON zeroy_doctor.user_id = zeroy_userinfo.id
+                 INNER JOIN r_doctor_channel
+                            ON r_doctor_channel.doctor_id = zeroy_doctor.id
+
+        where zeroy_userinfo.is_enabled = 1 and user_type IN (1,2) and zeroy_doctor.login_status = 1 and r_doctor_channel.channel = 141
+    </select>
+
+    <select id="selectByDoctorPaiDanIdNo" resultMap="findDataByCondition">
+        SELECT
+            zeroy_userinfo.id,
+            zeroy_doctor.id as doctorId,
+            zeroy_userinfo.telephone
+        FROM zeroy_userinfo
+                 INNER JOIN zeroy_doctor
+                            ON zeroy_doctor.user_id = zeroy_userinfo.id
+                 INNER JOIN r_doctor_channel
+                            ON r_doctor_channel.doctor_id = zeroy_doctor.id
+
+        where zeroy_userinfo.is_enabled = 1 and user_type IN (1,2) and zeroy_doctor.login_status = 1 and r_doctor_channel.channel = 124
+    </select>
+
+
+    <select id="zeroyUserinfoList" resultMap="findDataByCondition">
+        select * from zeroy_userinfo where id IN (select user_id from  zeroy_doctor where login_status = 1) and  user_type IN (3,4) and is_enabled = 1
+    </select>
+    
+</mapper>

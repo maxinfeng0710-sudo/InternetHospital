@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.report.mapper.IHospitalReportMapper">
+
+	<select id="findListByNewPage" resultMap="findDataByCondition">
+		SELECT
+			A.create_time,
+		    A.receive_time,
+			A.interrogation_state,
+			A.interrogation_price,
+			A.m_type,
+			A.doctor_id,
+			C.user_name,
+			C.organization_id,
+			A.id,
+			A.service_type,
+			A.interrogation_type,
+			D.`name`,
+			D.id_card,
+			D.sex,
+			F.institution_id,
+		    A.source
+		FROM
+			zeroy_quote_interrogation A
+			LEFT JOIN zeroy_doctor E ON A.doctor_id = E.id
+			LEFT JOIN zeroy_userinfo C ON E.user_id = C.id
+			LEFT JOIN zeroy_organization F ON C.organization_id = F.id
+			LEFT JOIN ZEROY_FAMILYFILES D ON A.familyfiles_id = D.id
+		<where>
+			<if test="query.userName!=null and query.userName!=''">
+				AND  C.user_name = #{query.userName}
+			</if>
+			<if test="query.patientName!=null and query.patientName!=''">
+				AND  D.`name` = #{query.patientName}
+			</if>
+			<if test="query.source!=null and query.source!=''">
+				AND  A.`source` = #{query.source}
+			</if>
+			<if test="query.interrogationType!=null">
+				AND A.interrogation_type = #{query.interrogationType}
+			</if>
+			<if test="query.interrogationTimeBegin!=null">
+				AND A.create_time <![CDATA[  >=  ]]>  #{query.interrogationTimeBegin}
+			</if>
+			<if test="query.interrogationTimeEnd!=null">
+				AND A.create_time <![CDATA[  <=  ]]>  #{query.interrogationTimeEnd}
+			</if>
+		</where>
+		ORDER BY A.create_time DESC
+    </select>
+
+
+	<select id="findListByDoctorTotalPage" resultMap="findDataListByCondition">
+		SELECT
+			doctor_id,
+			organization_name,
+			user_name,
+			sum( doctorCount ) AS DOCTORCOUT,
+			sum( WHF ) AS WHF,
+			sum( YHF ) AS YHF,
+			MAX( MAXJZSJ ) AS MAXJZSJ,
+			MIN( MINJZSJ ) AS MINJZSJ,
+			AVG( AVGJZSJ ) AS AVGJZSJ
+		FROM
+		(
+			SELECT
+				A.doctor_id,
+				D.organization_name,
+				C.user_name,
+				COUNT( A.person_id ) AS doctorCount,
+				COUNT( A.person_id ) AS WHF,
+				0 AS YHF,
+				0 AS MAXJZSJ,
+				0 AS MINJZSJ,
+				0 AS AVGJZSJ
+			FROM
+				zeroy_quote_interrogation A
+			LEFT JOIN zeroy_familyfiles B ON A.familyfiles_id = B.id
+			LEFT JOIN zeroy_doctor E ON A.doctor_id = E.id
+			LEFT JOIN zeroy_userinfo C ON E.user_id = C.id
+			LEFT JOIN zeroy_organization D ON C.organization_id = D.id
+			WHERE
+				A.interrogation_type != 0
+			AND A.interrogation_state IN ( 0, 2 )
+			AND A.create_time <![CDATA[ >= ]]> #{beginTime}
+			AND A.create_time <![CDATA[ <= ]]> #{endTime}
+			<if test="hospitalId != null">
+				AND D.institution_id = #{hospitalId}
+			</if>
+			GROUP BY
+				A.doctor_id,
+				D.organization_name,
+				C.user_name,
+				B.id_card
+			UNION ALL
+			SELECT
+				A.doctor_id,
+				D.organization_name,
+				C.user_name,
+				COUNT( A.person_id ) AS doctorCount,
+				0 AS WHF,
+				count( A.person_id ) AS YHF,
+				MAX( TIMESTAMPDIFF( SECOND, A.create_time, A.receive_time ) ) AS MAXJZSJ,
+				MIN( TIMESTAMPDIFF( SECOND, A.create_time, A.receive_time ) ) AS MINJZSJ,
+				AVG( TIMESTAMPDIFF( SECOND, A.create_time, A.receive_time ) ) AS AVGJZSJ
+			FROM
+				zeroy_quote_interrogation A
+			LEFT JOIN zeroy_familyfiles B ON A.familyfiles_id = B.id
+			LEFT JOIN zeroy_doctor E ON A.doctor_id = E.id
+			LEFT JOIN zeroy_userinfo C ON E.user_id = C.id
+			LEFT JOIN zeroy_organization D ON C.organization_id = D.id
+			WHERE
+				A.interrogation_type != 0
+			AND A.interrogation_state IN ( 1, 3 )
+			AND A.create_time <![CDATA[ >= ]]> #{beginTime}
+			AND A.create_time <![CDATA[ <= ]]> #{endTime}
+			<if test="hospitalId != null">
+				AND D.institution_id = #{hospitalId}
+			</if>
+			GROUP BY
+				A.doctor_id,
+				D.organization_name,
+				C.user_name,
+				B.id_card
+		) fdfd
+		GROUP BY
+			doctor_id,
+			organization_name,
+			user_name
+    </select>
+
+
+	<select id="findListByTotalPage" resultMap="findDataListByCondition">
+		SELECT
+			organization_name,
+			id,
+			sum( DOCTORCOUT ) AS DOCTORCOUT,
+			sum( WHF ) AS WHF,
+			sum( YHF ) AS YHF,
+			MAX( MAXJZSJ ) AS MAXJZSJ,
+			MIN( MINJZSJ ) AS MINJZSJ,
+			AVG( AVGJZSJ ) AS AVGJZSJ
+		FROM
+		(
+			SELECT
+				D.organization_name,
+				D.id,
+				COUNT( A.person_id ) AS DOCTORCOUT,
+				count( A.person_id ) AS WHF,
+				0 AS YHF,
+				0 AS MAXJZSJ,
+				0 AS MINJZSJ,
+				0 AS AVGJZSJ
+			FROM
+				zeroy_quote_interrogation A
+			LEFT JOIN zeroy_familyfiles B ON A.familyfiles_id = B.id
+			LEFT JOIN zeroy_doctor E ON A.doctor_id = E.id
+			LEFT JOIN zeroy_userinfo C ON E.user_id = C.id
+			LEFT JOIN zeroy_organization D ON C.organization_id = D.id
+			WHERE
+				A.interrogation_type != 0
+			AND A.interrogation_state IN ( 0, 2 )
+			AND A.create_time <![CDATA[ >= ]]> #{beginTime}
+			AND A.create_time <![CDATA[ <= ]]> #{endTime}
+			<if test="hospitalId != null">
+				AND D.institution_id = #{hospitalId}
+			</if>
+			GROUP BY
+				D.id,
+				D.organization_name
+
+			UNION ALL
+
+			SELECT
+				D.organization_name,
+				D.id,
+				COUNT( A.person_id ) AS DOCTORCOUT,
+				0 AS WHF,
+				count( A.person_id ) AS YHF,
+				MAX( TIMESTAMPDIFF( SECOND, A.create_time, A.receive_time ) ) AS MAXJZSJ,
+				MIN( TIMESTAMPDIFF( SECOND, A.create_time, A.receive_time ) ) AS MINJZSJ,
+				AVG( TIMESTAMPDIFF( SECOND, A.create_time, A.receive_time ) ) AS AVGJZSJ
+			FROM
+				zeroy_quote_interrogation A
+			LEFT JOIN zeroy_familyfiles B ON A.familyfiles_id = B.id
+			LEFT JOIN zeroy_doctor E ON A.doctor_id = E.id
+			LEFT JOIN zeroy_userinfo C ON E.user_id = C.id
+			LEFT JOIN zeroy_organization D ON C.organization_id = D.id
+			WHERE
+				A.interrogation_type != 0
+			AND A.interrogation_state IN ( 1, 3 )
+			AND A.create_time <![CDATA[ >= ]]> #{beginTime}
+			AND A.create_time <![CDATA[ <= ]]> #{endTime}
+			<if test="hospitalId != null">
+				AND D.institution_id = #{hospitalId}
+			</if>
+			GROUP BY
+				D.id,
+				D.organization_name
+		) fdfd
+		GROUP BY
+			id,
+			organization_name
+    </select>
+
+
+<!--	<select id="findListByScriptPage" resultMap="findScriptDataListByCondition">-->
+<!--        select * from (-->
+<!--			SELECT-->
+<!--			  '西药' AS CFNAME,-->
+<!--			  A.open_doctor_id,-->
+<!--			  B.user_name,-->
+<!--			  F.outpatient_no,-->
+<!--			  F.person_id,-->
+<!--			  C.`name`,-->
+<!--			  A.order_status,-->
+<!--			  E.institution_id,-->
+<!--			  A.create_time-->
+<!--			FROM-->
+<!--			  prescription A-->
+<!--			  LEFT JOIN zeroy_quote_interrogation F ON A.interrogation_id = F.id-->
+<!--			  LEFT JOIN zeroy_doctor D ON A.open_doctor_id = D.id-->
+<!--			  LEFT JOIN zeroy_userinfo B ON D.user_id = B.id-->
+<!--			  LEFT JOIN zeroy_organization E ON B.organization_id = E.id-->
+<!--			  JOIN zeroy_person C ON F.person_id = C.id-->
+<!--        ) aa-->
+<!--        ${ew.customSqlSegment}-->
+<!--    </select>-->
+
+    <select id="getQuoAll" resultType="Integer">
+		SELECT count(1) AS number
+		FROM zeroy_quote_interrogation
+    </select>
+
+    <select id="getQuoWestScriptAll" resultType="Integer">
+        SELECT count(1) as number
+        FROM prescription
+    </select>
+
+    <select id="getQuoOnlineAll" resultType="Integer">
+    	SELECT count(1) AS number
+    	FROM zeroy_quote_interrogation
+		WHERE interrogation_state != 0
+    </select>
+
+
+    <resultMap id="findDataByCondition" type="com.zeroy.huamei.hospital.report.entity.QuoEntity">
+		<result column="create_time" property="interrogationTime"/>
+		<result column="receive_time" property="receiveTime"/>
+        <result column="interrogation_price" property="interrogationPrice"/>
+        <result column="m_type" property="mType"/>
+		<result column="doctor_id" property="doctorId"/>
+		<result column="name" property="patientName"/>
+		<result column="id_card" property="patientIdCard"/>
+		<result column="sex" property="patientSex"/>
+		<result column="user_name" property="userName"/>
+		<result column="organization_id" property="organizationId"/>
+		<result column="id" property="id"/>
+		<result column="service_type" property="serviceType"/>
+		<result column="interrogation_type" property="interrogationType"/>
+		<result column="institution_id" property="hospitalId"/>
+    </resultMap>
+
+
+    <resultMap id="findDataListByCondition" type="com.zeroy.huamei.hospital.report.entity.QuoListEntity">
+        <result column="USER_SEX" property="userSex"/>
+        <result column="ORGANIZATION_NAME" property="organizationName"/>
+        <result column="ORGANIZATION_ID" property="organizationId"/>
+        <result column="USER_NAME" property="userName"/>
+    </resultMap>
+
+
+    <resultMap id="findScriptDataListByCondition" type="com.zeroy.huamei.hospital.report.entity.ScriptEntity">
+        <result column="PRESCRIPTION_SOURCE" property="prescriptionSource"/>
+        <result column="PERSON_ID" property="personId"/>
+        <result column="M_STATUS" property="mStatus"/>
+        <result column="USER_NAME" property="userName"/>
+    </resultMap>
+
+</mapper>

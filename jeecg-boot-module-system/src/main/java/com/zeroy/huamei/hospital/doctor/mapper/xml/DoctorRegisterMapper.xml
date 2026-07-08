@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.doctor.mapper.DoctorRegisterMapper">
+
+    <select id="getByOpenId" resultType="com.zeroy.huamei.hospital.doctor.entity.DoctorRegister">
+        SELECT
+            id,
+            open_id,
+            phone,
+            hospital,
+            department,
+            title,
+            organization_id,
+            name,
+            id_card_number
+        FROM
+            doctor_register
+        WHERE
+            open_id = #{openId}
+    </select>
+
+    <select id="queryPageList" resultType="com.zeroy.huamei.hospital.doctor.vo.DoctorRegisterPageVO">
+        SELECT
+            r.id,
+            r.create_time,
+            r.state,
+            r.phone,
+            r.hospital,
+            r.department,
+            o.organization_name,
+            r.title,
+            r.id_card_number,
+            r.`name`
+        FROM
+            doctor_register r
+        LEFT JOIN zeroy_organization o ON r.organization_id = o.id
+        ORDER BY r.create_time DESC
+    </select>
+
+
+    <select id="queryEnroll" resultType="com.zeroy.huamei.hospital.doctor.vo.DoctorRegisterPageVO">
+        SELECT
+            r.id,
+            r.create_time,
+            r.state,
+            r.phone,
+            r.hospital,
+            r.department,
+            o.organization_name,
+            r.title,
+            r.id_card_number,
+            r.`name`
+        FROM
+            doctor_register r
+                LEFT JOIN zeroy_organization o ON r.organization_id = o.id
+        WHERE
+            r.phone = #{phone}
+        ORDER BY r.create_time DESC
+    </select>
+</mapper>

@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.codex.mapper.CodexYaoFangWangMapper">
+
+    <sql id="base_column_list">
+        yaofangwang.id,
+        yaofangwang.`code`,
+        yaofangwang.base_id,
+        yaofangwang.chinese_name,
+        yaofangwang.medical_potion_type,
+        yaofangwang.packing_unit,
+        yaofangwang.consumption_unit,
+        yaofangwang.need_cold_storage,
+        yaofangwang.need_refrigerated_storage,
+        yaofangwang.is_prescription,
+        yaofangwang.is_restricted_grade_antibiotics,
+        base.general_name,
+        base.custom_no,
+        base.product_area,
+        base.approval_number,
+        base.spec,
+        base.medicinal_type,
+        base.create_time,
+        base.update_time,
+        base.price,
+        base.stock,
+        base.is_enabled,
+        base.is_upload
+    </sql>
+
+    <insert id="saveYaoFangWangList" parameterType="java.util.List">
+        INSERT INTO zeroy_codex_yaofangwang(
+        id,
+        code,
+        base_id,
+        chinese_name,
+        medical_potion_type,
+        packing_unit,
+        consumption_unit,
+        need_cold_storage,
+        need_refrigerated_storage,
+        is_prescription,
+        is_restricted_grade_antibiotics,
+        goods_state
+        )
+        VALUES
+        <foreach collection="list" item="codex" separator=",">
+            (
+            #{codex.id},
+            #{codex.code},
+            #{codex.baseId},
+            #{codex.chineseName},
+            #{codex.medicalPotionType},
+            #{codex.packingUnit},
+            #{codex.consumptionUnit},
+            #{codex.needColdStorage},
+            #{codex.needRefrigeratedStorage},
+            #{codex.isPrescription},
+            #{codex.isRestrictedGradeAntibiotics},
+            #{codex.goodsState}
+            )
+        </foreach>
+    </insert>
+
+    <select id="queryPageList" resultType="com.zeroy.huamei.hospital.codex.entity.CodexYaoFangWang">
+        SELECT <include refid="base_column_list" />
+        FROM zeroy_codex_yaofangwang yaofangwang
+        LEFT JOIN zeroy_codex_base base
+        ON yaofangwang.base_id = base.id
+        <where>
+            <if test="codex.menuId != null">
+                AND base.menu_id = #{codex.menuId}
+            </if>
+            <if test="codex.code != null and codex.code != ''">
+                AND yaofangwang.code = #{codex.code}
+            </if>
+            <if test="codex.goodsState!=null and codex.goodsState!=''">
+                AND yaofangwang.goods_state = #{codex.goodsState}
+            </if>
+            <if test="codex.type != null and codex.type != ''">
+                AND base.custom_no = #{codex.type}
+            </if>
+            <if test="codex.key != null and codex.key != ''">
+                AND (
+                    base.custom_no like CONCAT(CONCAT('%', #{codex.key}), '%')
+                        OR
+                    base.general_name like CONCAT(CONCAT('%', #{codex.key}), '%')
+                    )
+            </if>
+            <if test="codex.minStock != null">
+                AND base.stock <![CDATA[ >= ]]> #{codex.minStock}
+            </if>
+            <if test="codex.generalName != null and codex.generalName != ''">
+                AND base.general_name like CONCAT(CONCAT('%', #{codex.generalName}), '%')
+            </if>
+            <if test="codex.chineseName != null and codex.chineseName != ''">
+                AND yaofangwang.chinese_name like CONCAT(CONCAT('%', #{codex.chineseName}), '%')
+            </if>
+            <if test="codex.productArea != null and codex.productArea != ''">
+                AND base.product_area like CONCAT(CONCAT('%', #{codex.productArea}), '%')
+            </if>
+        </where>
+        ORDER BY yaofangwang.code
+    </select>
+
+    <select id="getAllInfoUnUpload" resultType="com.zeroy.huamei.hospital.codex.entity.CodexYaoFangWang">
+        SELECT
+            <include refid="base_column_list" />
+        FROM zeroy_codex_yaofangwang yaofangwang
+        LEFT JOIN zeroy_codex_base base
+        ON yaofangwang.base_id = base.id
+        WHERE
+            base.is_upload = 0
+    </select>
+
+    <select id="getAllInfoById" resultType="com.zeroy.huamei.hospital.codex.entity.CodexYaoFangWang">
+        SELECT
+        <include refid="base_column_list" />
+        FROM
+        zeroy_codex_yaofangwang yaofangwang
+        LEFT JOIN
+        zeroy_codex_base base
+        ON
+        yaofangwang.base_id = base.id
+        WHERE
+        base.id = #{baseCodexId}
+    </select>
+
+    <select id="getByCodeAndMenuId" resultType="com.zeroy.huamei.hospital.codex.entity.CodexYaoFangWang">
+        SELECT
+            yaofangwang.id,
+            yaofangwang.base_id,
+            base.create_time,
+            base.menu_id
+        FROM
+            zeroy_codex_yaofangwang yaofangwang
+        LEFT JOIN
+            zeroy_codex_base base
+        ON
+            yaofangwang.base_id = base.id
+        <where>
+            <if test="code != null and code != ''">
+                AND yaofangwang.code = #{code}
+            </if>
+            <if test="menuId != null">
+                AND base.menu_id = #{menuId}
+            </if>
+        </where>
+        LIMIT 1
+    </select>
+</mapper>

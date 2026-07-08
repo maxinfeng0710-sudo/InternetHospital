@@ -1,0 +1,674 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.prescription.mapper.PrescriptionMapper">
+
+
+    <!--获取派工单信息映射-->
+    <resultMap id="findDataByCondition" type="com.zeroy.huamei.hospital.prescription.entity.Prescription">
+        <result column="id" property="id"/>
+    </resultMap>
+
+    <!--获取派工单信息映射-->
+    <resultMap id="prescriptionDTO" type="com.zeroy.huamei.hospital.prescription.dto.PrescriptionDTO">
+        <result column="id" property="id"/>
+        <result column="opening_date" property="openingDate"/>
+        <result column="open_doctor_id" property="openDoctorId"/>
+        <result column="examine_doctor_id" property="examineDoctorId"/>
+        <result column="review_doctor_id" property="reviewDoctorId"/>
+        <result column="diagnostic_code" property="diagnosticCode"/>
+        <result column="outpatient_no" property="outpatientNo"/>
+        <result column="person_id" property="personId"/>
+        <result column="name" property="patientName"/>
+        <result column="telephone" property="telephone"/>
+        <result column="id_card" property="idCard"/>
+        <result column="relationship" property="relationship"/>
+        <result column="organization_name" property="organizationName"/>
+        <collection property="items"
+                    ofType="com.zeroy.huamei.hospital.prescription.dto.WesternPrescriptionItemDTO">
+            <result column="codex_id" property="codexId"/>
+            <result column="total_dose" property="totalDose"/>
+            <result column="secondary_dose" property="secondaryDose"/>
+            <result column="way_to" property="wayTo"/>
+            <result column="use_frequency" property="useFrequency"/>
+            <result column="dose_unit" property="doseUnit"/>
+            <result column="unit" property="unit"/>
+            <result column="days" property="days"/>
+            <result column="spec" property="spec"/>
+            <result column="general_name" property="generalName"/>
+        </collection>
+
+    </resultMap>
+
+<!--    <select id="findListByNewPage" resultMap="findDataByCondition">-->
+<!--        SELECT B.general_name AS leechdomdetailno,-->
+<!--               B.SPEC,-->
+<!--               jiu.packing_unit,-->
+<!--               A.*-->
+<!--        FROM ZEROY_WESTERNPRESCRIPTION A-->
+<!--                 LEFT JOIN zeroy_codex_base B ON A.LEECHDOMDETAILNO = B.id-->
+<!--                 LEFT JOIN zeroy_codex_jiuzt jiu ON jiu.base_id = B.id-->
+<!--            ${ew.customSqlSegment}-->
+<!--    </select>-->
+
+
+    <select id="listMedicalReceiveAndNotVerification" resultType="com.zeroy.huamei.hospital.prescription.entity.Prescription">
+        SELECT
+            *
+        FROM
+            prescription
+        WHERE hc_status = 1
+          AND express_status = 3
+    </select>
+
+    <update id="changeDispensingStatus" >
+        UPDATE
+            western_prescription
+        SET express_status = #{expressStatus}
+        WHERE id = #{prescriptionId}
+    </update>
+
+
+    <select id="getPrescription" resultMap="prescriptionDTO">
+        SELECT
+            prescription.id,
+            prescription.opening_date,
+            prescription.open_doctor_id,
+            prescription.examine_doctor_id,
+            prescription.review_doctor_id,
+            interrogation.outpatient_no,
+            family.person_id,
+            family.name,
+            family.telephone,
+            family.id_card,
+            family.relationship,
+            organization.organization_name,
+            item.codex_id,
+            item.total_dose,
+            item.secondary_dose,
+            item.way_to,
+            item.use_frequency,
+            item.dose_unit,
+            item.unit,
+            item.days,
+            base.spec,
+            base.general_name,
+            base.id AS baseCodexId
+        FROM
+            prescription prescription
+                LEFT JOIN western_prescription_item item ON prescription.id = item.prescription_id
+                LEFT JOIN zeroy_quote_interrogation interrogation ON prescription.interrogation_id = interrogation.id
+                LEFT JOIN zeroy_familyfiles family ON interrogation.FAMILYFILES_ID = family.id
+                LEFT JOIN zeroy_doctor doc ON prescription.open_doctor_id = doc.id
+                LEFT JOIN zeroy_userinfo docU ON doc.user_id = docU.id
+                LEFT JOIN zeroy_codex_base base ON item.codex_id = base.id
+                LEFT JOIN zeroy_organization organization ON docU.organization_id = organization.id
+        WHERE prescription.id=#{id}
+    </select>
+
+    <select id="getByOutpatientNumber" resultType="com.zeroy.huamei.hospital.prescription.entity.Prescription">
+        SELECT
+            p.*
+        FROM
+            prescription p
+        LEFT JOIN zeroy_quote_interrogation i
+        ON p.interrogation_id = i.id
+        WHERE i.outpatient_no = #{outpatientNumber}
+        AND p.status != 99
+    </select>
+
+    <select id="getCaseList" resultType="com.zeroy.huamei.hospital.prescription.entity.Prescription">
+        SELECT
+            *
+        FROM
+            prescription p
+        LEFT JOIN zeroy_quote_interrogation q ON q.id = p.interrogation_id
+        LEFT JOIN zeroy_familyfiles f ON q.familyfiles_id = f.id
+        <where>
+            <if test="query.name!=null and query.name!=''">
+                AND  f.`name` = #{query.name}
+            </if>
+            <if test="query.orderStatus!=null">
+                AND p.order_status = #{query.orderStatus}
+            </if>
+            <if test="query.idCard!=null and query.idCard!=''">
+                AND f.id_card = #{query.idCard}
+            </if>
+            <if test="query.telephone!=null and query.telephone!=''">
+                AND f.telephone = #{query.telephone}
+            </if>
+            <if test="query.openingDateBegin!=null">
+                AND p.opening_date <![CDATA[  >=  ]]>  #{query.openingDateBegin}
+            </if>
+            <if test="query.openingDateEnd!=null">
+                AND p.opening_date <![CDATA[  <=  ]]>  #{query.openingDateEnd}
+            </if>
+        </where>
+    </select>
+
+    <select id="queryPageList" resultType="com.zeroy.huamei.hospital.prescription.vo.PrescriptionListVO">
+        SELECT
+            CASE
+            p.medical_source
+            WHEN 16 THEN
+            wborder.order_no
+            ELSE
+            hmo.out_trade_no
+            END AS thirdPartyId,
+            p.id,
+            p.opening_date,
+            CASE
+                p.medical_source
+                WHEN 11 THEN
+                    jzte.delivery_express_nbr
+                WHEN 12 THEN
+                    hme.delivery_waybill_code
+                WHEN 13 THEN
+                    hme.delivery_waybill_code
+                WHEN 14 THEN
+                    hme.delivery_waybill_code
+                WHEN 15 THEN
+                    hme.delivery_waybill_code
+                WHEN 16 THEN
+                    we.delivery_express_nbr
+                WHEN 17 THEN
+                    hme.delivery_waybill_code
+                WHEN 19 THEN
+                    yf.rider_phone
+                WHEN 24 THEN
+                    hme.delivery_waybill_code
+                WHEN 25 THEN
+                    hme.delivery_waybill_code
+                END AS express_code,
+            doc.`name` AS doctor_name,
+            family.`name` AS patient_name,
+            p.medical_amount,
+            p.decocting_amount,
+            hmo.express_amount,
+            hmo.insurance_claim,
+            hmo.medical_discount,
+            hmo.express_discount,
+            hmo.total_amount,
+            hmo.id AS huameiOrderId,
+            p.medical_source,
+            padoctor.recipient AS receiverDoctor,
+            padoctor.phone AS receiverMobileDoctor,
+            padoctor.location AS receiverAddressDoctor,
+            CASE
+                p.medical_source
+                WHEN 11 THEN
+                    jzto.payment_time
+                ELSE
+                    hmo.pay_time
+                END AS pay_time,
+            p.order_status,
+            p.`status` AS prescription_status,
+            p.express_status,
+            CASE
+            p.medical_source
+                WHEN 16 THEN we.delivery_company_name
+                WHEN 19 THEN yf.intra_city_company
+                ELSE he.delivery
+                END AS delivery,
+            CASE
+                p.medical_source
+                WHEN 16 THEN
+                    we.receiver_address
+                 WHEN 19 THEN
+                    CONCAT(pa.location,pa.house_number)
+                 WHEN 25 THEN
+                    CONCAT(pa.location,pa.house_number)
+                 WHEN 24 THEN
+                    CONCAT(pa.location,pa.house_number)
+                ELSE he.receiver_address
+                END AS receiver_address,
+            CASE
+            p.medical_source
+            WHEN 16 THEN
+                we.receiver_mobile
+            WHEN 19 THEN
+                pa.phone
+            WHEN 25 THEN
+                pa.phone
+            WHEN 24 THEN
+                pa.phone
+
+                ELSE he.receiver_mobile
+            END AS receiver_mobile,
+            CASE
+            p.medical_source
+            WHEN 16 THEN
+                we.receiver
+            WHEN 19 THEN
+                pa.recipient
+            WHEN 25 THEN
+                pa.recipient
+            WHEN 24 THEN
+                pa.recipient
+                ELSE he.receiver
+            END AS receiver,
+            p.recipe_type,
+            quote.source,
+            asr.refund_reason AS refund_remark,
+            COALESCE(invoice.statue, 2) AS fpStatue,
+            invoice.tax_id AS fpTaxId,
+            invoice.title AS fpTitle,
+            invoice.email AS fpEmail,
+            invoice.source AS fpSource,
+            CASE
+            p.medical_source
+            WHEN 11 THEN '九州通大药房'
+            WHEN 12 THEN '仟佰岁大药房'
+            WHEN 24 THEN '药房网商城'
+            WHEN 13 THEN '福寿享大药房'
+            WHEN 14 THEN '仁正药房'
+            WHEN 15 THEN '睦康药房'
+            WHEN 16 THEN (
+            SELECT weibao_shop.merchant_name
+            FROM zeroy_codex_weibao
+            INNER JOIN weibao_shop ON zeroy_codex_weibao.shop_id = weibao_shop.shop_id
+            INNER JOIN western_prescription_item ON western_prescription_item.codex_id = zeroy_codex_weibao.base_id
+            WHERE western_prescription_item.prescription_id = p.id
+            LIMIT 1
+            )
+            WHEN 17 THEN '汇方千草药房'
+            WHEN 18 THEN '微保聚合同城药房'
+            WHEN 19 THEN (
+            SELECT yf_shop.merchant_name
+            FROM yf_shop
+            INNER JOIN western_prescription_item ON western_prescription_item.merchant_id = yf_shop.merchant_id
+            WHERE western_prescription_item.prescription_id = p.id
+            LIMIT 1
+            )
+            WHEN 20 THEN '京东医疗金药房'
+            WHEN 25 THEN (
+            SELECT dingdang_shop.name
+            FROM dingdang_shop
+            INNER JOIN western_prescription_item ON dingdang_shop.shop_id = western_prescription_item.merchant_id
+            where western_prescription_item.prescription_id = p.id
+            LIMIT 1
+            )
+            END AS 'shopName',
+            CASE WHEN quote.source = 178 THEN hmo.commission_fee ELSE NULL END AS commissionFee,
+            CASE WHEN quote.source = 178 THEN
+            CASE
+            WHEN quote.fee_status IS NULL THEN '未支付'
+            WHEN quote.fee_status = 0 THEN '未支付'
+            WHEN quote.fee_status = 1 THEN '已支付'
+            WHEN quote.fee_status = 3 THEN '已退款'
+            ELSE '未知状态'
+            END
+            ELSE NULL END AS feeStatus
+        FROM
+            prescription p
+                LEFT JOIN zeroy_quote_interrogation quote ON quote.id = p.interrogation_id
+                LEFT JOIN zeroy_doctor doc ON doc.id = p.open_doctor_id
+                LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+                    LEFT JOIN huamei_order hmo ON hmo.prescription_id = p.id
+                LEFT JOIN weibao_order wborder ON wborder.huamei_order_id = hmo.id
+                LEFT JOIN huamei_express hme ON hme.order_id = hmo.id
+                LEFT JOIN jiuzt_prescription jztp ON jztp.hm_prescription_id = p.id
+                LEFT JOIN jiuzt_order jzto ON jzto.jiuzt_prescription_id = jztp.id
+                LEFT JOIN jiuzt_express jzte ON jzte.order_id = jzto.id
+                LEFT JOIN huamei_express he ON he.order_id = hmo.id
+                LEFT JOIN weibao_express we ON we.huamei_order_id = hmo.id
+                LEFT JOIN yf_express_detail yf ON yf.third_party_id = hmo.out_trade_no
+                LEFT JOIN person_address pa ON pa.id = hmo.address_id
+                LEFT JOIN invoice_information invoice ON invoice.huamei_order_id = hmo.id
+                LEFT JOIN after_sale_record asr ON asr.business_id = hmo.id
+                LEFT JOIN person_address padoctor ON padoctor.id = hmo.address_doctor_id
+        <where>
+            p.`status` in (2,9)
+            <if test="query.status == 1">
+                AND p.order_status = 0
+            </if>
+            <if test="query.status == 2">
+                AND p.order_status = 1
+                AND p.express_status = 0
+            </if>
+            <if test="query.status == 3">
+                AND p.order_status = 1
+                AND p.express_status = 1
+            </if>
+            <if test="query.status == 8">
+                AND p.order_status = 1
+                AND p.express_status = 3
+            </if>
+            <if test="query.status == 9">
+                AND p.`status` = 9
+            </if>
+            <if test="query.status == 10">
+                AND p.order_status = 3
+            </if>
+            <if test="query.status == 14">
+                AND p.`status` = 0
+            </if>
+            <if test="query.status == 15">
+                AND p.`status` = 15
+            </if>
+            <if test="query.status == 16">
+                and (quote.fee_status is null or quote.fee_status = 0)
+            </if>
+            <if test="query.status == 17">
+                and quote.fee_status = 1
+            </if>
+            <if test="query.status == 18">
+                and quote.fee_status = 3
+            </if>
+            <if test="query.source != null">
+                AND p.medical_source = #{query.source}
+            </if>
+            <if test="query.patientName != null">
+                AND family.`name`  LIKE CONCAT('%', #{query.patientName}, '%')
+            </if>
+            <if test="query.channel != null">
+                AND quote.source = #{query.channel}
+            </if>
+            <if test="query.openingDateBegin!=null">
+                AND p.opening_date <![CDATA[  >=  ]]>  STR_TO_DATE(CONCAT(DATE_FORMAT(#{query.openingDateBegin}, '%Y-%m-%d'), ' 00:00:00'), '%Y-%m-%d %H:%i:%s')
+            </if>
+            <if test="query.openingDateEnd!=null">
+                AND p.opening_date <![CDATA[  <=  ]]>  STR_TO_DATE(CONCAT(DATE_FORMAT(#{query.openingDateEnd}, '%Y-%m-%d'), ' 23:59:59'), '%Y-%m-%d %H:%i:%s')
+            </if>
+            <if test="query.thirdPartyId != null and query.thirdPartyId != ''">
+                AND <![CDATA[CASE WHEN p.medical_source = 16 THEN wborder.order_no ELSE hmo.out_trade_no END]]> = #{query.thirdPartyId}
+            </if>
+            <if test="query.huameiOrderId != null and query.huameiOrderId != ''">
+                AND hmo.id = #{query.huameiOrderId}
+            </if>
+        </where>
+        ORDER BY
+            p.opening_date DESC
+    </select>
+
+    <select id="listAll" resultType="com.zeroy.huamei.hospital.prescription.vo.PrescriptionListAllVO">
+        SELECT
+            quote.id AS quo_id,
+            p.id,
+            family.`name` AS patient_name,
+            p.open_doctor_id AS doctor_id,
+            p.opening_date,
+            p.examine_doctor_id,
+            p.examine_time,
+            p.review_doctor_id,
+            p.review_time,
+            p.medical_source,
+            p.order_status,
+            p.`status` AS prescription_status,
+            p.express_status,
+            p.hc_status,
+            p.pdf_file_hc_id,
+            p.medical_file_hc_id,
+            p.recipe_type,
+            p.remark,
+            quote.create_time AS faqiTime,
+            quote.receive_time AS receiveTime,
+            quote.source AS source
+        FROM
+            prescription p
+        LEFT JOIN zeroy_quote_interrogation quote ON quote.id = p.interrogation_id
+        LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+        <where>
+            <if test="query.name!=null and query.name!=''">
+                AND  family.`name` like CONCAT(CONCAT('%', #{query.name}), '%')
+            </if>
+            <if test="query.id != null">
+                AND quote.id = #{query.id}
+            </if>
+            <if test="query.status == 1">
+                AND p.`status` = 2
+                AND p.order_status = 0
+            </if>
+            <if test="query.status == 2">
+                AND p.`status` = 2
+                AND p.order_status = 1
+                AND p.express_status = 0
+            </if>
+            <if test="query.status == 3">
+                AND p.`status` = 2
+                AND p.order_status = 1
+                AND p.express_status = 1
+            </if>
+            <if test="query.status == 8">
+                AND p.`status` = 2
+                AND p.order_status = 1
+                AND p.express_status = 3
+            </if>
+            <if test="query.status == 9">
+                AND p.`status` = 9
+            </if>
+            <if test="query.status == 11">
+                AND p.`status` = 1
+            </if>
+            <if test="query.status == 12">
+                AND p.`status` = 4
+            </if>
+            <if test="query.status == 13">
+                AND p.`status` = 3
+            </if>
+            <if test="query.status == 14">
+                AND p.`status` = 0
+            </if>
+            <if test="query.status == 15">
+                AND p.`status` = 15
+            </if>
+            <if test="query.startTime!=null">
+                AND quote.create_time <![CDATA[  >=  ]]>  #{query.startTime}
+            </if>
+            <if test="query.endTime!=null">
+                AND quote.create_time <![CDATA[  <=  ]]>  #{query.endTime}
+            </if>
+        </where>
+        ORDER BY
+        p.opening_date DESC
+    </select>
+
+
+    <select id="queryQianBaiSuiPageList" resultType="com.zeroy.huamei.hospital.prescription.vo.PrescriptionListVO">
+        SELECT
+        hmo.out_trade_no as thirdPartyId,
+        p.id,
+        p.opening_date,
+        CASE
+        p.medical_source
+        WHEN 11 THEN
+        jzte.delivery_express_nbr
+        WHEN 12 THEN
+        hme.delivery_waybill_code
+        WHEN 13 THEN
+        hme.delivery_waybill_code
+        WHEN 14 THEN
+        hme.delivery_waybill_code
+        WHEN 15 THEN
+        hme.delivery_waybill_code
+        WHEN 16 THEN
+        we.delivery_express_nbr
+        WHEN 17 THEN
+        hme.delivery_waybill_code
+        WHEN 19 THEN
+        yf.rider_phone
+        END AS express_code,
+        doc.`name` AS doctor_name,
+        family.`name` AS patient_name,
+        p.medical_amount,
+        p.decocting_amount,
+        hmo.express_amount,
+        hmo.insurance_claim,
+        hmo.medical_discount,
+        hmo.express_discount,
+        hmo.total_amount,
+        hmo.id AS huameiOrderId,
+        p.medical_source,
+        CASE
+        p.medical_source
+        WHEN 11 THEN
+        jzto.payment_time
+        ELSE
+        hmo.pay_time
+        END AS pay_time,
+        p.order_status,
+        p.`status` AS prescription_status,
+        p.express_status,
+        CASE
+        p.medical_source
+        WHEN 16 THEN we.delivery_company_name
+        WHEN 19 THEN yf.intra_city_company
+        ELSE he.delivery
+        END AS delivery,
+        CASE
+        p.medical_source
+        WHEN 16 THEN
+        we.receiver_address
+        WHEN 19 THEN
+        pa.location
+        ELSE he.receiver_address
+        END AS receiver_address,
+        CASE
+        p.medical_source
+        WHEN 16 THEN
+        we.receiver_mobile
+        WHEN 19 THEN
+        pa.phone
+
+        ELSE he.receiver_mobile
+        END AS receiver_mobile,
+        CASE
+        p.medical_source
+        WHEN 16 THEN
+        we.receiver
+        WHEN 19 THEN
+        pa.recipient
+        ELSE he.receiver
+        END AS receiver,
+        p.recipe_type,
+        quote.source,
+        p.refund_remark,
+        COALESCE(invoice.statue, 2) AS fpStatue,
+        invoice.tax_id AS fpTaxId,
+        invoice.title AS fpTitle,
+        invoice.email AS fpEmail,
+        invoice.source AS fpSource
+        FROM
+        prescription p
+        LEFT JOIN zeroy_quote_interrogation quote ON quote.id = p.interrogation_id
+        LEFT JOIN zeroy_doctor doc ON doc.id = p.open_doctor_id
+        LEFT JOIN zeroy_familyfiles family ON family.id = quote.familyfiles_id
+        LEFT JOIN huamei_order hmo ON hmo.prescription_id = p.id
+        LEFT JOIN huamei_express hme ON hme.order_id = hmo.id
+        LEFT JOIN jiuzt_prescription jztp ON jztp.hm_prescription_id = p.id
+        LEFT JOIN jiuzt_order jzto ON jzto.jiuzt_prescription_id = jztp.id
+        LEFT JOIN jiuzt_express jzte ON jzte.order_id = jzto.id
+        LEFT JOIN huamei_express he ON he.order_id = hmo.id
+        LEFT JOIN weibao_express we ON we.huamei_order_id = hmo.id
+        LEFT JOIN yf_express_detail yf ON yf.third_party_id = hmo.out_trade_no
+        LEFT JOIN person_address pa ON pa.id = hmo.address_id
+        LEFT JOIN invoice_information invoice ON invoice.huamei_order_id = hmo.id
+        <where>
+            p.`status`=2 AND p.order_status != 0
+            <if test="query.status == 2">
+                AND p.order_status = 1
+                AND p.express_status = 0
+            </if>
+            <if test="query.status == 3">
+                AND p.order_status = 1
+                AND p.express_status = 1
+            </if>
+            <if test="query.status == 8">
+                AND p.order_status = 1
+                AND p.express_status = 3
+            </if>
+            <if test="query.status == 10">
+                AND p.order_status = 3
+            </if>
+            <if test="query.source != null">
+                AND p.medical_source = #{query.source}
+            </if>
+            <if test="query.channel != null">
+                AND quote.source = #{query.channel}
+            </if>
+            <if test="query.openingDateBegin!=null">
+                AND p.opening_date <![CDATA[  >=  ]]>  #{query.openingDateBegin}
+            </if>
+            <if test="query.openingDateEnd!=null">
+                AND p.opening_date <![CDATA[  <=  ]]>  #{query.openingDateEnd}
+            </if>
+        </where>
+        ORDER BY
+        p.opening_date DESC
+    </select>
+
+    <select id="getJumpCustomerService" resultType="com.zeroy.huamei.hospital.patient.dto.JumpCustomerServiceDTO">
+        SELECT
+            p.id AS prescriptionId,
+            f.`name` AS patientName,
+            i.source AS channel,
+            p.medical_source AS DeliveryPharmacy,
+            hmo.id AS orderId,
+            CASE
+                p.medical_source
+                WHEN 16 THEN we.receiver_address
+                WHEN 19 THEN CONCAT(pa.location,pa.house_number)
+                WHEN 25 THEN CONCAT(pa.location,pa.house_number)
+                WHEN 24 THEN CONCAT(pa.location,pa.house_number)
+                ELSE he.receiver_address
+                END AS receiverAddress,
+            CASE
+                p.medical_source
+                WHEN 16 THEN we.receiver
+                WHEN 19 THEN pa.recipient
+                WHEN 25 THEN pa.recipient
+                WHEN 24 THEN pa.recipient
+                ELSE he.receiver
+                END AS receiver,
+            CASE
+                p.medical_source
+                WHEN 16 THEN we.receiver_mobile
+                WHEN 19 THEN pa.phone
+                WHEN 25 THEN pa.phone
+                WHEN 24 THEN pa.phone
+                ELSE he.receiver_mobile
+                END AS receiver_mobile,
+            CASE
+                p.medical_source
+                WHEN 11 THEN '九州通大药房'
+                WHEN 12 THEN '仟佰岁大药房'
+                WHEN 24 THEN '药房网商城'
+                WHEN 13 THEN '福寿享大药房'
+                WHEN 14 THEN '仁正药房'
+                WHEN 15 THEN '睦康药房'
+                WHEN 16 THEN (
+                    SELECT weibao_shop.merchant_name
+                    FROM zeroy_codex_weibao
+                             INNER JOIN weibao_shop ON zeroy_codex_weibao.shop_id = weibao_shop.shop_id
+                             INNER JOIN western_prescription_item ON western_prescription_item.codex_id = zeroy_codex_weibao.base_id
+                    WHERE western_prescription_item.prescription_id = p.id
+                    LIMIT 1
+            )
+            WHEN 17 THEN '汇方千草药房'
+            WHEN 18 THEN '微保聚合同城药房'
+            WHEN 19 THEN (
+                SELECT yf_shop.merchant_name
+                FROM yf_shop
+                INNER JOIN western_prescription_item ON western_prescription_item.merchant_id = yf_shop.merchant_id
+                WHERE western_prescription_item.prescription_id = p.id
+                LIMIT 1
+            )
+            WHEN 20 THEN '京东医疗金药房'
+            WHEN 25 THEN (
+                SELECT dingdang_shop.name
+                FROM dingdang_shop
+                INNER JOIN western_prescription_item ON dingdang_shop.shop_id = western_prescription_item.merchant_id
+                where western_prescription_item.prescription_id = p.id
+                LIMIT 1
+            )
+        END AS shopName
+    FROM
+        `prescription` AS p
+        LEFT JOIN zeroy_quote_interrogation i ON p.interrogation_id = i.id
+        LEFT JOIN ZEROY_familyfiles f ON i.familyfiles_id = f.id
+        LEFT JOIN huamei_order hmo ON hmo.prescription_id = p.id
+        LEFT JOIN huamei_express he ON he.order_id = hmo.id
+        LEFT JOIN weibao_express we ON we.huamei_order_id = hmo.id
+        LEFT JOIN person_address pa ON pa.id = hmo.address_id
+    WHERE p.id =  #{prescriptionID}
+    </select>
+</mapper>

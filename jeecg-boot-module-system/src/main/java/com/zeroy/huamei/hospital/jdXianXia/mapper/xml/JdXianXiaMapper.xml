@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.jdXianXia.mapper.JdXianXiaMapper">
+
+    <select id="jdXianXias" resultType="com.zeroy.huamei.hospital.jdXianXia.entity.JdXianXia">
+        select a.*,c.url_images as bingli,b.reason_rejection,d.url_images  as chufang,d.remark
+
+        from  zeroy_jdxianxia a
+        left join zeroy_quote_interrogation b
+        on a.interrogation_id = b.id
+        left join zeroy_medical_record c
+        on c.interrogation_id = b.id
+        left join prescription d
+        on d.interrogation_id = a.interrogation_id
+        <where>
+            <if test="diagId != null">
+                AND a.diag_id = #{diagId}
+            </if>
+        </where>
+        GROUP  by a.interrogation_id
+    </select>
+
+    <select id="jdXianXiaVOList" resultType="com.zeroy.huamei.hospital.jdXianXia.vo.JdXianXiaVO">
+        SELECT
+            diag_id,
+            MIN(create_time) AS create_time,
+            COUNT(*) AS total_count,
+            SUM(send_statue) AS send_statue,
+            SUM(success_count) AS success_count
+        FROM (
+                 SELECT
+                     a.interrogation_id,
+                     MAX(a.diag_id) AS diag_id,
+                     MIN(a.create_time) AS create_time,
+                     MAX(CASE WHEN a.send_statue = 1 THEN 1 ELSE 0 END) AS send_statue,
+                     MAX(CASE WHEN b.interrogation_state = 4 THEN 1 ELSE 0 END) AS success_count
+                 FROM
+                     zeroy_jdxianxia a
+                         LEFT JOIN zeroy_quote_interrogation b ON a.interrogation_id = b.id
+                         LEFT JOIN zeroy_medical_record c ON c.interrogation_id = b.id
+                         LEFT JOIN prescription d ON d.interrogation_id = a.interrogation_id
+                 GROUP BY
+                     a.interrogation_id
+             ) AS t
+        GROUP BY
+            diag_id
+        ORDER BY
+            create_time DESC
+    </select>
+</mapper>

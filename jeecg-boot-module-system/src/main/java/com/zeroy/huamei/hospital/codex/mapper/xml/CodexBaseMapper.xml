@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.codex.mapper.CodexBaseMapper">
+
+    <select id="listTypes" resultType="java.lang.String">
+        SELECT custom_no FROM zeroy_codex_base
+        WHERE source = #{source}
+        AND medicinal_type = 2
+        AND stock <![CDATA[  >  ]]> 0
+        AND is_enabled = 1
+        <if test="menuId != null">
+            AND menu_id = #{menuId}
+        </if>
+        GROUP BY custom_no
+    </select>
+
+    <select id="listYfTypes" resultType="java.lang.String">
+        select a.custom_no FROM zeroy_codex_base a
+        INNER JOIN zeroy_codex_yf b
+        ON a.id = b.base_id
+        WHERE a.source = #{source}
+        AND a.medicinal_type = 2
+        AND b.goods_state = 1
+        AND a.is_enabled = 1
+        GROUP BY custom_no
+    </select>
+</mapper>

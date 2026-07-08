@@ -1,0 +1,414 @@
+server:
+  port: 8080
+  tomcat:
+    max-swallow-size: -1
+  error:
+    include-exception: true
+    include-stacktrace: ALWAYS
+    include-message: ALWAYS
+  servlet:
+    context-path: /jeecg-boot
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/javascript,application/json,application/xml,text/html,text/xml,text/plain,text/css,image/*
+
+management:
+ endpoints:
+  web:
+   exposure:
+    include: metrics,httptrace
+
+spring:
+  servlet:
+     multipart:
+        max-file-size: 50MB
+        max-request-size: 50MB
+  mail:
+    host: smtp.163.com
+    username: jeecgos@163.com
+    password: ??
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+  #json 时间戳统一转换
+  jackson:
+    date-format:   yyyy-MM-dd HH:mm:ss
+    time-zone:   GMT+8
+#废弃lty  date-format:   yyyy-MM-dd HH:mm:ss
+  jpa:
+    open-in-view: false
+  activiti:
+    check-process-definitions: false
+    #启用作业执行器
+    async-executor-activate: false
+    #启用异步执行器
+    job-executor-activate: false
+  aop:
+    proxy-target-class: true
+  #配置freemarker
+  freemarker:
+    # 设置模板后缀名
+    suffix: .ftl
+    # 设置文档类型
+    content-type: text/html
+    # 设置页面编码格式
+    charset: UTF-8
+    # 设置页面缓存
+    cache: false
+    prefer-file-system-access: false
+    # 设置ftl文件路径
+    template-loader-path:
+      - classpath:/templates
+  # 设置静态文件路径，js,css等
+  mvc:
+    static-path-pattern: /**
+  resource:
+    static-locations: classpath:/static/,classpath:/public/
+  autoconfigure:
+    exclude: com.alibaba.druid.spring.boot.autoconfigure.DruidDataSourceAutoConfigure
+  datasource:
+    druid:
+      stat-view-servlet:
+        enabled: true
+        loginUsername: admin
+        loginPassword: 123456
+        allow:
+      web-stat-filter:
+        enabled: true
+    dynamic:
+      druid: # 全局druid参数，绝大部分值和默认保持一致。(现已支持的参数如下,不清楚含义不要乱设置)
+        # 连接池的配置信息
+        # 初始化大小，最小，最大
+        initial-size: 5
+        min-idle: 5
+        maxActive: 1000
+        # 配置获取连接等待超时的时间
+        maxWait: 60000
+        # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位是毫秒
+        timeBetweenEvictionRunsMillis: 60000
+        # 配置一个连接在池中最小生存的时间，单位是毫秒
+        minEvictableIdleTimeMillis: 300000
+        validationQuery: SELECT 1 FROM DUAL
+        testWhileIdle: true
+        testOnBorrow: false
+        testOnReturn: false
+        # 打开PSCache，并且指定每个连接上PSCache的大小
+        poolPreparedStatements: true
+        maxPoolPreparedStatementPerConnectionSize: 20
+        # 配置监控统计拦截的filters，去掉后监控界面sql无法统计，'wall'用于防火墙
+        filters: stat,wall,slf4j
+        # 通过connectProperties属性来打开mergeSql功能；慢SQL记录
+        connectionProperties: druid.stat.mergeSql\=true;druid.stat.slowSqlMillis\=5000
+      datasource:
+        master:
+          url: jdbc:mysql://127.0.0.1:3306/hsystem?characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+          username: root
+          password: 123
+          driver-class-name: com.mysql.cj.jdbc.Driver
+        hmService:
+          url: jdbc:mysql://127.0.01:3306/hclient?characterEncoding=UTF-8&useUnicode=true&useSSL=false&tinyInt1isBit=false&allowPublicKeyRetrieval=true&serverTimezone=GMT%2B8&zeroDateTimeBehavior=convertToNull
+          username: root
+          password: 123
+          driver-class-name: com.mysql.cj.jdbc.Driver
+  #redis 配置
+  redis:
+    database: 0
+    host: 192.168.0.203
+    lettuce:
+      pool:
+        max-active: 64   #最大连接数据库连接数,设 0 为没有限制
+        max-idle: 64     #最大等待连接中的数量,设 0 为没有限制
+        max-wait: -1ms  #最大建立连接等待时间。如果超过此时间将接到异常。设为-1表示无限制。
+        min-idle: 0     #最小等待连接中的数量,设 0 为没有限制
+      shutdown-timeout: 100ms
+    password: '123456'
+    port: 6379
+#mybatis plus 设置
+mybatis-plus:
+  mapper-locations: classpath*:org/jeecg/modules/**/xml/*Mapper.xml,classpath*:com/zeroy/huamei/**/xml/*Mapper.xml
+  type-aliases-package: org.jeecgmodules.*.entity;com.zeroy.huamei.*.*.entity
+  global-config:
+    # 关闭MP3.0自带的banner
+    banner: false
+    db-config:
+      #主键类型  0:"数据库ID自增",1:"该类型为未设置主键类型", 2:"用户输入ID",3:"全局唯一ID (数字类型唯一ID)", 4:"全局唯一ID UUID",5:"字符串全局唯一ID (idWorker 的字符串表示)";
+      id-type: ASSIGN_ID
+      # 默认数据库表下划线命名
+      table-underline: true
+  configuration:
+    # 这个配置会将执行的sql打印出来，在开发或测试的时候可以用
+    #log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 返回类型为Map,显示null对应的字段
+    call-setters-on-nulls: true
+#jeecg专用配置
+jeecg :
+  # 本地：local\Minio：minio\阿里云：alioss
+  uploadType: huaweibos
+  path :
+    #文件上传根目录 设置
+    upload: /www/nginx
+    #webapp文件路径
+    webapp: /www/nginx
+    #publish文件路径
+    publish: /www/nginx/publish/
+    #publish文件全路径
+    website: https://health.hmhlwyy.com/html/
+  shiro:
+     excludeUrls: /test/jeecgDemo/demo3,/test/jeecgDemo/redisDemo/**,/category/**,/visual/**,/map/**,/jmreport/bigscreen2/**
+
+#Mybatis输出sql日志
+logging:
+  level:
+    org.jeecg.modules.system.mapper : info
+#swagger
+knife4j:
+  production: false
+  basic:
+    enable: true
+    username: jeecg
+    password: jeecg1314
+
+# 微信支付
+wxpay:
+  appIdMiniapp:  #开放平台的AppID
+  mchId:  #商户号
+  mchKey:  #商户密钥 APIv2
+  keyPath: /www/wxpay/cert/apiclient_cert.p12
+  privateKeyPath: /www/wxpay/cert/apiclient_key.pem
+  privateCertPath: /www/wxpay/cert/apiclient_cert.pem
+  interrogationNotifyUrl: https://health.hmhlwyy.com/wxpay/interrogationNotify
+  prescriptionNotifyUrl: https://health.hmhlwyy.com/wxpay/prescriptionNotify
+  qianbsShopNotifyUrl: https://health.hmhlwyy.com/wxpay/qianbsShopNotify
+  refundNotifyUrl: https://health.hmhlwyy.com/wxpay/refundNotify
+  optometryNotifyUrl: https://health.hmhlwyy.com/wxpay/optometryNotify
+  taiKangNotifyUrl: https://health.hmhlwyy.com/wxpay/taiKangOrderNotify
+  guanWangNotifyUrl: https://health.hmhlwyy.com/wxpay/guanWangOrderNotify
+  externalAppNotifyUrl: https://app.hmhlwyy.com/wxpay/externalAppPayCallback
+  h5hlwyyPayHost: https://jdwz.hmhlwyy.com/hlwyy/ownPharmacy
+  onlineRefundNotifyUrl: https://health.hmhlwyy.com/wxpay/onlineRefundNotifyUrl
+  shuwkShopNotifyUrl: https://health.hmhlwyy.com/wxpay/shuwkShopNotifyUrl
+  taiKangRefundNotifyUrl: https://health.hmhlwyy.com/wxpay/taiKangRefundNotifyUrl
+  prescriptionNotifyH5Url: https://health.hmhlwyy.com/wxpay/prescriptionNotifyH5
+  commissionFeeNotifyUrl: https://health.hmhlwyy.com/wxpay/feeNotify
+  refundFeeNotifyUrl: https://health.hmhlwyy.com/wxpay/refundFeeNotify
+
+imUrl: https://plateform.hmhlwyy.com/chat/index.html
+domainUrl: https://health.hmhlwyy.com/
+
+ #卫健委接口url
+#hcFileUploadUrl: https://yypt.nxhlwyl.net/ehealth-fileserver-Ningx/auth/upload/
+#hcFileUploadUrl: https://10.253.81.24/ehealth-fileserver-Ningx/auth/upload/
+hcFileUploadUrl: https://10.99.12.11/ehealth-fileserver-Ningx/auth/upload/
+#hcInterfaceUrl: http://yypt.nxhlwyl.net/ehealth-openapi-Ningx/gateway
+#hcInterfaceUrl: https://10.253.81.24/ehealth-openapi-Ningx/gateway
+hcInterfaceUrl: https://10.99.12.11/ehealth-openapi-Ningx/gateway
+hcAppKey:
+hcAppSecret:
+hcEncodingAesKey:
+hcUnitID:
+hcOrganID:
+hcOrganName: 银川浩瀚众康互联网医院
+
+com:
+ zeroy:
+   huamei:
+     ca:
+        # 应⽤ID
+       app-id:
+        # 应⽤秘钥
+       app-secret:
+        # 处⽅模板ID
+       template-id:
+        # 业务流程
+       business-scene: 互联⽹医院处⽅CA
+        # ⽇志打印
+       debug: true
+        # 保存⽂件路径
+       save-file-path: /data/jeecg/upFiles/temp/pdf/
+
+# CA配置
+shanghai:
+  ca:
+    url:
+    api-key:
+    api-secret:
+    pdf_sign_seal_strategy_id:
+    server_sign_seal_strategy_id:
+    server_sign_seal_used:
+#    url: http://pdfsign.itrustca.com/
+#    api-key: ychhzkhlwyyyxgs
+#    api-secret: 20221220
+#    seal_strategy_id: ychhzkserver
+    download: https://health.hmhlwyy.com/downPrescription/
+    appId: 288
+    privateKey:
+    yanQianUrl: https://cloud.mkeysec.net
+
+# 九州通配置
+jiuzt:
+  base-url: https://mb2c-mall.jk.com/open-mall/open/mall/
+  user-secret:
+  app-key:
+
+# 业务系统配置
+business-system:
+  url:
+    add-patient: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/addPatient
+    save-video-summary: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/videoSummary
+    save-picture-summary: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/pictureSummary
+    save-prescription-summary: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/prescriptionSummary
+    add-video-record: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/videoRecord
+    doctor-accept: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/doctorAccept
+    zhong-you: https://m.ehealthnowsolutions.com:1443/jeecg-boot/zy/serviceCallbacksH5
+    optometry: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/internetHospitalImportUser
+    taikangCallbackHost: https://m.ehealthnowsolutions.com/jeecg-boot/taiKangOrder/callback
+    ztshopCallbackHost: https://ztportalapi.hmhlwyy.com:8001/common/order/wxPay/paySus
+#    add-patient: https://hmhl.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/addPatient
+#    save-video-summary: https://hmhl.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/videoSummary
+#    save-picture-summary: https://hmhl.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/pictureSummary
+#    save-prescription-summary: https://hmhl.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/prescriptionSummary
+#    add-video-record: https://hmhl.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/videoRecord
+#    doctor-accept: https://hmhl.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/doctorAccept
+    outpatient-insurance:
+      get-icd: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/outpatientInsurance/getIcd
+      calc-insurance-price: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/outpatientInsurance/calcInsurancePrice
+      reimbursement-enough: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/outpatientInsurance/reimbursementEnough
+      use-reimbursement: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/outpatientInsurance/useReimbursement
+      return-of-rights: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/outpatientInsurance/returnOfRights
+    optometryUpdateUserSent: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/updateCardSent
+    mingya:
+      quote-interrogation: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/mingya/quoteInterrogation
+      medication-reminder: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/mingya/medicationReminder
+      shop-order: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/mingya/shopOrder
+    qsc:
+      quote-interrogation: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/qsc/quoteInterrogation
+    gong-yin-an-sheng: https://m.ehealthnowsolutions.com/hmapi/gyas/callbackGyas
+    zsxn:
+      yao-an-kang:
+        quote-interrogation: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/zsxn/yaoAnKang/quoteInterrogation
+        order: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/zsxn/yaoAnKang/order
+        order-status: https://m.ehealthnowsolutions.com:1443/jeecg-boot/internetHospital/zsxn/yaoAnKang/orderStatus
+    che-zhu-pu-zi:
+      order: https://m.ehealthnowsolutions.com/jeecg-boot/internetHospital/cheZhuPuZi/order
+      express-status: https://m.ehealthnowsolutions.com/jeecg-boot/internetHospital/cheZhuPuZi/expressStatus
+    che-zhu-pu-zi-three:
+      order: https://m.ehealthnowsolutions.com/jeecg-boot/internetHospital/cheZhuPuZiThree/order
+      express-status: https://m.ehealthnowsolutions.com/jeecg-boot/internetHospital/cheZhuPuZiThree/expressStatus
+
+# 小程序图片上传位置
+path:
+  upload: /www/nginx/uploads/
+
+
+openapi:
+  aes:
+    key:
+    iv:
+
+jd:
+  auth-host: https://oauth.jdl.com
+  api-host: https://api.jdl.com
+
+huaweiyunbos:
+  bos:
+    AccessKeyId:
+    SecretAccessKey:
+    endpoint:
+    bucketName: internet-hospital
+
+nuanwa:
+  reimbursement-url: https://gateway.nuanwa.net/gw/com.nuanwa.heath.provider.huameihaolian.callback
+  app-key: qdYYWBV5rNQ13g2cThi4enC7SRXB9i
+  app-secret: LMjnDNs0Q7O7uQV7x0ex7TMnnVRXxO
+
+zhongJian:
+  app-secret: bGP19orG9JTOmCEBrj5MXibYq0FLXT
+  client-code: huamei-haolian
+  api-host: https://api.hezuoyun.cn
+
+prescription-center:
+  app-id:
+  org-code:
+  app-key:
+  merchant-code:
+  upload-url: https://pub.ycwjw.starviews.com:1443/prod/a607/miaozhen/proxy/prescriptionverify/op
+  aes:
+    key:
+    iv:
+
+webao:
+  url: https://api.weibaokangjian.com/open
+  pay-url: https://api.weibaokangjian.com/payCenter/payOrder/unifiedOrder
+
+optometry:
+  cardTypeId: 11919
+
+yf:
+  order-url: https://jot.yifengx.com/jot-sales/callback/platform/hmhl/createOrder
+  goods-url: https://jot.yifengx.com/jot-sales/callback/platform/hmhl/listChannelGoods
+  cancel-host: https://jot.yifengx.com/jot-sales/OrderService/cancelByPlatformTradCode
+  pdf-url: https://health.hmhlwyy.com/downPrescription/
+
+jingdongylj:
+  url: https://health.hmhlwyy.com/im/mobile.html?hospitalid=5643371602666298854
+  pdf-url: https://health.hmhlwyy.com/downPrescription/
+  upload: /www/nginx
+  jdUrl: https://jqk-api.jd.com/open/api/bbc/medical/putDiagDetail
+  menuId: 42
+
+taikang:
+  host: https://plateform.hmhlwyy.com/
+  callback: https://m.ehealthnowsolutions.com/jeecg-boot/taiKangOrder/callback
+  refundCallback: https://m.ehealthnowsolutions.com/jeecg-boot/taiKangOrder/refundCallback
+
+yanxiaoyi:
+  host: https://sign-api.dr-eye.net/presign-urls/sessions/
+
+
+
+yuan-li:
+  business-system-host: https://m.ehealthnowsolutions.com/jeecg-boot/yuanli/yuanLiCallback
+
+newWxPay:
+
+externalAppPay:
+  externalJumpUrl: https://app.hmhlwyy.com/callBack
+
+suzhouAi:
+  apiKey: 40295CA4ABC13AD7A16F2164D4BEFBEE6A56A3057F0B0326648A78FE44281C4B7700DCA4059668CD637DCB30072A89F0
+  url: https://medapi.ehealthnow.net/search/zy-replica
+  medication-recommendations-url: https://medapi.ehealthnow.net/search/med-advice
+
+wb:
+
+zos:
+  config:
+
+mall:
+  redirectUrl: https://shop.ehealthnowsolutions.com/pages/order/aldsuc
+
+regulatory:
+  platform:
+
+
+qi-cheng-xing:
+  business-system-host: https://m.ehealthnowsolutions.com/jeecg-boot/qcx/qiChengXingCallback
+
+yi-hu-zhi-jia:
+  business-system-host: https://m.ehealthnowsolutions.com/jeecg-boot/yhzj/yiHuZhiJiaCallback
+
+yaofangwang:
+  menuId: 56
+  baseUrl: "https://openapi.yaofangwang.com"
+
+
+ddky:
+  open:
+
+AIACustomerService:
+  url: https://webchat02.7moor.com/wapchat.html?accessId=612220c0-b41a-11ee-9c80-6775d16a415a&fromUrl=&urlTitle=&language=ZHCN&customField=

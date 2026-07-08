@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.prescription.mapper.WesternPrescriptionItemMapper">
+
+
+    <select id="getByPrescriptionId"
+            resultType="com.zeroy.huamei.hospital.prescription.vo.WesternPrescriptionItemVO">
+        SELECT
+            item.id,
+            b.general_name,
+            CASE
+                b.source
+                WHEN 11 THEN
+                    jiu.brand_name
+                ELSE ''
+                END AS brand_name,
+            b.spec,
+            b.source,
+            b.product_area,
+            b.approval_number,
+            item.codex_id AS base_id,
+            item.total_dose,
+            item.secondary_dose,
+            item.way_to,
+            item.use_frequency,
+            item.dose_unit,
+            item.unit,
+            item.days,
+            item.retail_price,
+            item.total_price,
+            item.original_total_price,
+            item.original_price_non_scribed,
+            item.merchant_id,
+            CASE
+            b.source
+            WHEN 11 THEN
+            jiu.chinese_name
+            WHEN 12 THEN
+            qianbs.chinese_name
+            WHEN 24 THEN
+            yfw.chinese_name
+            WHEN 25 THEN
+            dingdang.chinese_name
+            WHEN 13 THEN
+            fusx.chinese_name
+            WHEN 16 THEN
+            wb.chinese_name
+            WHEN 17 THEN
+            hfqc.chinese_name
+            WHEN 18 THEN
+            wbjh.chinese_name
+            WHEN 19 THEN
+            yf.chinese_name
+            WHEN 20 THEN
+            jingdongwz.chinese_name
+            WHEN 21 THEN
+            yuanli.chinese_name
+            WHEN 23 THEN
+            qcx.chinese_name
+            END AS chinese_name,
+            CASE
+            b.source
+            WHEN 11 THEN
+            jiu.medical_potion_type
+            WHEN 12 THEN
+            qianbs.medical_potion_type
+            WHEN 24 THEN
+            yfw.medical_potion_type
+            WHEN 25 THEN
+            dingdang.medical_potion_type
+            WHEN 13 THEN
+            fusx.medical_potion_type
+            WHEN 16 THEN
+            wb.medical_potion_type
+            WHEN 17 THEN
+            hfqc.medical_potion_type
+            WHEN 18 THEN
+            wbjh.medical_potion_type
+            WHEN 19 THEN
+            yf.medical_potion_type
+            WHEN 20 THEN
+            jingdongwz.medical_potion_type
+            WHEN 21 THEN
+            yuanli.medical_potion_type
+            WHEN 23 THEN
+            qcx.medical_potion_type
+            END AS medical_potion_type,
+            b.price
+        FROM
+            western_prescription_item item
+                LEFT JOIN zeroy_codex_base b ON item.codex_id = b.id
+                LEFT JOIN zeroy_codex_jiuzt jiu ON jiu.base_id = b.id
+                LEFT JOIN zeroy_codex_qianbs qianbs ON qianbs.base_id = b.id
+                LEFT JOIN zeroy_codex_yaofangwang yfw ON yfw.base_id = b.id
+                LEFT JOIN zeroy_codex_fusx fusx ON b.id = fusx.base_id
+                LEFT JOIN zeroy_codex_hfqc hfqc ON b.id = hfqc.base_id
+                LEFT JOIN zeroy_codex_yf yf ON b.id = yf.base_id
+                LEFT JOIN zeroy_codex_yuanli yuanli ON b.id = yuanli.base_id
+                LEFT JOIN zeroy_codex_jingdongwz jingdongwz ON b.id = jingdongwz.base_id
+                LEFT JOIN zeroy_codex_weibao wb ON b.id = wb.base_id
+                LEFT JOIN zeroy_codex_weibao_aggregate wbjh ON b.id = wbjh.base_id
+                LEFT JOIN zeroy_codex_qichengxing qcx ON b.id = qcx.base_id
+                LEFT JOIN zeroy_codex_dingdang dingdang ON dingdang.base_id = b.id
+        WHERE
+            item.prescription_id = #{prescriptionId}
+    </select>
+
+    <select id="getByInterrogationId"
+            resultType="com.zeroy.huamei.hospital.prescription.vo.WesternPrescriptionItemVO">
+        SELECT
+            item.id,
+            b.general_name,
+            CASE
+                b.source
+                WHEN 11 THEN
+                    jiu.brand_name
+                WHEN 12 THEN
+                    ''
+                END AS brand_name,
+            b.spec,
+            b.source,
+            item.codex_id AS base_id,
+            item.total_dose,
+            item.secondary_dose,
+            item.way_to,
+            item.use_frequency,
+            item.dose_unit,
+            item.unit,
+            item.days,
+            item.total_price,
+            item.retail_price
+        FROM
+            western_prescription_item item
+                LEFT JOIN zeroy_codex_base b ON item.codex_id = b.id
+                LEFT JOIN zeroy_codex_jiuzt jiu ON jiu.base_id = b.id
+                LEFT JOIN zeroy_codex_qianbs qian ON qian.base_id = b.id
+        WHERE
+            item.interrogation_id = #{interrogationId}
+        AND item.prescription_id IS NULL
+    </select>
+
+    <select id="getByInterrogationIdJD"
+            resultType="com.zeroy.huamei.hospital.prescription.vo.WesternPrescriptionItemVO">
+        SELECT
+            item.id,
+            b.general_name,
+            CASE
+                b.source
+                WHEN 11 THEN
+                    jiu.brand_name
+                WHEN 12 THEN
+                    ''
+                END AS brand_name,
+            b.spec,
+            b.source,
+            item.codex_id AS base_id,
+            item.total_dose,
+            item.secondary_dose,
+            item.way_to,
+            item.use_frequency,
+            item.dose_unit,
+            item.unit,
+            item.days,
+            item.total_price,
+            item.retail_price
+        FROM
+            western_prescription_item item
+                LEFT JOIN zeroy_codex_base b ON item.codex_id = b.id
+                LEFT JOIN zeroy_codex_jiuzt jiu ON jiu.base_id = b.id
+                LEFT JOIN zeroy_codex_qianbs qian ON qian.base_id = b.id
+        WHERE
+            item.interrogation_id = #{interrogationId}
+    </select>
+
+
+    <select id="getByPrescriptionIdList"
+            resultType="com.zeroy.huamei.hospital.prescription.vo.WesternPrescriptionItemVO">
+        SELECT
+            item.id,
+            b.general_name,
+            CASE
+                b.source
+                WHEN 11 THEN
+                    jiu.brand_name
+                ELSE ''
+                END AS brand_name,
+            b.spec,
+            b.source,
+            b.product_area,
+            b.approval_number,
+            item.codex_id AS base_id,
+            item.total_dose,
+            item.secondary_dose,
+            item.way_to,
+            item.use_frequency,
+            item.dose_unit,
+            item.unit,
+            item.days,
+            item.retail_price,
+            item.total_price,
+            item.original_total_price,
+            item.original_price_non_scribed,
+            item.merchant_id,
+            item.interrogation_id
+        FROM
+            western_prescription_item item
+                LEFT JOIN zeroy_codex_base b ON item.codex_id = b.id
+                LEFT JOIN zeroy_codex_jiuzt jiu ON jiu.base_id = b.id
+        WHERE
+            item.prescription_id IN
+            <foreach collection="prescriptionIds" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+    </select>
+</mapper>

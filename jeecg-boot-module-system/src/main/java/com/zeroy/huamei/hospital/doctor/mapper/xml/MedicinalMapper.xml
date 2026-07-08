@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.doctor.mapper.MedicinalMapper">
+
+	<resultMap id="MedicinalVO" type="com.zeroy.huamei.hospital.doctor.vo.MedicinalVO" >
+		<result column="id" property="id" />
+		<result column="general_name" property="generalName" />
+		<result column="spec" property="spec" />
+		<result column="unit" property="unit" />
+		<result column="source" property="source" />
+		<result column="doseUnit" property="doseUnit" />
+		<result column="brand_name" property="brand" />
+		<result column="decocting_type" property="decoctingType" />
+	</resultMap>
+
+	<select id="getAllMedicinals" resultMap="MedicinalVO">
+		SELECT
+		base.id,
+		base.general_name,
+		base.spec,
+		base.source,
+		base.price,
+		base.menu_id,
+		pharmacy.decocting_type,
+		CASE base.source
+		WHEN 11 THEN
+		jiuzt.consumption_unit_desc
+		WHEN 12 THEN
+		qianbs.consumption_unit
+        WHEN 24 THEN
+        yfw.consumption_unit
+		WHEN 13 THEN
+		fusx.consumption_unit
+		WHEN 14 THEN
+		renz.consumption_unit
+		WHEN 15 THEN
+		muk.consumption_unit
+		WHEN 17 THEN
+		hfqc.consumption_unit
+		WHEN 19 THEN
+		yf.consumption_unit
+		END AS doseUnit,
+        CASE base.source
+        WHEN 11 THEN
+        jiuzt.chinese_name
+        WHEN 12 THEN
+        qianbs.chinese_name
+        WHEN 24 THEN
+        yfw.chinese_name
+        WHEN 13 THEN
+        fusx.chinese_name
+        WHEN 14 THEN
+        renz.chinese_name
+        WHEN 15 THEN
+        muk.chinese_name
+        WHEN 17 THEN
+        hfqc.chinese_name
+        WHEN 19 THEN
+        yf.chinese_name
+        END AS chineseName,
+		CASE
+		base.source
+		WHEN 11 THEN
+		jiuzt.packing_unit
+		WHEN 12 THEN
+		qianbs.packing_unit
+        WHEN 24 THEN
+        yfw.packing_unit
+		WHEN 13 THEN
+		fusx.packing_unit
+		WHEN 14 THEN
+		renz.packing_unit
+		WHEN 15 THEN
+		muk.packing_unit
+		WHEN 17 THEN
+		hfqc.packing_unit
+		WHEN 19 THEN
+		yf.consumption_unit
+		END AS unit,
+		CASE base.source
+		WHEN 11 THEN
+		jiuzt.brand_name
+		END AS brand_name,
+		CASE base.source
+		WHEN 12 THEN
+		qianbs.is_restricted_grade_antibiotics
+        WHEN 24 THEN
+        yfw.is_restricted_grade_antibiotics
+		WHEN 13 THEN
+		fusx.is_restricted_grade_antibiotics
+		WHEN 14 THEN
+		renz.is_restricted_grade_antibiotics
+		WHEN 15 THEN
+		muk.is_restricted_grade_antibiotics
+		WHEN 17 THEN
+		hfqc.is_restricted_grade_antibiotics
+		WHEN 19 THEN
+		yf.is_restricted_grade_antibiotics
+		END AS is_restricted_grade_antibiotics
+		FROM
+		zeroy_codex_base base
+		LEFT JOIN zeroy_codex_jiuzt jiuzt ON base.id = jiuzt.base_id
+		LEFT JOIN zeroy_codex_qianbs qianbs ON base.id = qianbs.base_id
+        LEFT JOIN zeroy_codex_yaofangwang yfw ON base.id = yfw.base_id
+		LEFT JOIN zeroy_codex_fusx fusx ON base.id = fusx.base_id
+		LEFT JOIN zeroy_codex_renz renz ON base.id = renz.base_id
+		LEFT JOIN zeroy_codex_fusx muk ON base.id = muk.base_id
+		LEFT JOIN zeroy_codex_fusx hfqc ON base.id = hfqc.base_id
+		LEFT JOIN zeroy_codex_yf yf ON base.id = yf.base_id
+		LEFT JOIN zeroy_pharmacy pharmacy ON base.source = pharmacy.source
+        LEFT JOIN shop_audit as c on c.pharmacy_id = pharmacy.id
+		WHERE
+		base.medicinal_type = #{medicinalType}
+		AND
+		base.is_enabled = 1
+		AND
+		base.source != 16  AND base.source != 18
+        AND (c.audit_status IS NULL OR c.audit_status IN (0, 1, 3,2,4))
+		AND
+		(base.stock <![CDATA[ > ]]> 0 OR base.stock IS NULL )
+		<if test="name != null and name != ''">
+			AND base.general_name like CONCAT(CONCAT('%', #{name}), '%')
+		</if>
+		<if test="menuIds != null and menuIds.size() > 0">
+			AND base.menu_id in
+			<foreach collection="menuIds" item="item" open="(" close=")" separator="," >
+				#{item}
+			</foreach>
+		</if>
+		LIMIT ${(pageNo-1)*pageSize},${pageSize}
+	</select>
+
+	<select id="getMedicinals" resultMap="MedicinalVO">
+		SELECT
+			base.id AS baseId,
+			base.general_name,
+			base.spec,
+			base.source,
+			base.price,
+		    base.menu_id,
+			pharmacy.decocting_type,
+			CASE base.source
+				WHEN 11 THEN
+					jiuzt.consumption_unit_desc
+				WHEN 12 THEN
+					qianbs.consumption_unit
+                WHEN 24 THEN
+                    yfw.consumption_unit
+				WHEN 13 THEN
+					fusx.consumption_unit
+				WHEN 17 THEN
+					hfqc.consumption_unit
+				WHEN 19 THEN
+					yf.consumption_unit
+				WHEN 21 THEN
+					yuanli.consumption_unit
+                WHEN 25 THEN
+                    dingdang.consumption_unit
+			END AS doseUnit,
+            CASE base.source
+            WHEN 11 THEN
+            jiuzt.chinese_name
+            WHEN 12 THEN
+            qianbs.chinese_name
+            WHEN 24 THEN
+            yfw.chinese_name
+            WHEN 13 THEN
+            fusx.chinese_name
+            WHEN 17 THEN
+            hfqc.chinese_name
+            WHEN 19 THEN
+            yf.chinese_name
+            WHEN 21 THEN
+            yuanli.chinese_name
+            END AS chineseName,
+			CASE
+				base.source
+				WHEN 11 THEN
+					jiuzt.packing_unit
+				WHEN 12 THEN
+					qianbs.packing_unit
+                WHEN 24 THEN
+                    yfw.packing_unit
+				WHEN 13 THEN
+					fusx.packing_unit
+				WHEN 17 THEN
+					hfqc.packing_unit
+				WHEN 19 THEN
+					yf.packing_unit
+				WHEN 21 THEN
+					yuanli.packing_unit
+                WHEN 25 THEN
+                    dingdang.packing_unit
+			END AS unit,
+			CASE base.source
+				WHEN 11 THEN
+					jiuzt.brand_name
+			END AS brand_name,
+			CASE base.source
+				WHEN 12 THEN
+					qianbs.is_restricted_grade_antibiotics
+                WHEN 24 THEN
+                    yfw.is_restricted_grade_antibiotics
+				WHEN 13 THEN
+					fusx.is_restricted_grade_antibiotics
+				WHEN 17 THEN
+					hfqc.is_restricted_grade_antibiotics
+				WHEN 19 THEN
+					yf.is_restricted_grade_antibiotics
+				WHEN 21 THEN
+					yuanli.is_restricted_grade_antibiotics
+                WHEN 25 THEN
+                    dingdang.is_restricted_grade_antibiotics
+			END AS is_restricted_grade_antibiotics
+		FROM
+			zeroy_codex_base base
+		LEFT JOIN zeroy_codex_jiuzt jiuzt ON base.id = jiuzt.base_id
+		LEFT JOIN zeroy_codex_qianbs qianbs ON base.id = qianbs.base_id
+        LEFT JOIN zeroy_codex_yaofangwang yfw ON base.id = yfw.base_id
+		LEFT JOIN zeroy_codex_fusx fusx ON base.id = fusx.base_id
+		LEFT JOIN zeroy_codex_hfqc hfqc ON base.id = hfqc.base_id
+		LEFT JOIN zeroy_codex_yf yf ON base.id = yf.base_id
+        LEFT JOIN zeroy_codex_dingdang dingdang ON base.id = dingdang.base_id
+		LEFT JOIN zeroy_pharmacy pharmacy ON base.source = pharmacy.source
+		LEFT JOIN zeroy_codex_yuanli yuanli ON base.id = yuanli.base_id
+        LEFT JOIN shop_audit as c on c.pharmacy_id = pharmacy.id
+		WHERE
+			base.medicinal_type = #{medicinalType}
+		AND
+			base.is_enabled = 1
+		AND
+			pharmacy.is_enabled = 1
+        AND (c.audit_status IS NULL OR c.audit_status IN (0, 1, 3,2,4))
+		AND
+			(base.stock <![CDATA[ > ]]> 0 OR base.stock IS NULL )
+		<if test="name != null and name != ''">
+			AND base.general_name like CONCAT(CONCAT('%', #{name}), '%')
+		</if>
+		<if test="menuIds != null and menuIds.size() > 0">
+			AND base.menu_id in
+			<foreach collection="menuIds" item="item" open="(" close=")" separator="," >
+				#{item}
+			</foreach>
+		</if>
+	</select>
+
+
+	<select id="getMedicinalsYf" resultMap="MedicinalVO">
+		SELECT
+		yf.code,
+		base.id AS baseId,
+		base.general_name,
+		base.spec,
+		base.source,
+		base.price,
+		base.menu_id,
+		pharmacy.decocting_type,
+		CASE base.source
+		WHEN 19 THEN
+		yf.consumption_unit
+		END AS doseUnit,
+        CASE base.source
+        WHEN 19 THEN
+        yf.chinese_name
+        END AS chineseName,
+		CASE
+		base.source
+		WHEN 19 THEN
+		yf.packing_unit
+		END AS unit,
+		CASE base.source
+		WHEN 19 THEN
+		yf.is_restricted_grade_antibiotics
+		END AS is_restricted_grade_antibiotics
+		FROM
+		zeroy_codex_base base
+		LEFT JOIN zeroy_codex_yf yf ON base.id = yf.base_id
+		LEFT JOIN zeroy_pharmacy pharmacy ON base.source = pharmacy.source
+		WHERE
+		base.medicinal_type = #{medicinalType}
+		AND
+		base.is_enabled = 1
+		AND
+		yf.goods_state = 1
+		AND
+		pharmacy.is_enabled = 1
+		<if test="name != null and name != ''">
+			AND (base.general_name like CONCAT(CONCAT('%', #{name}), '%')
+            OR yf.chinese_name like CONCAT(CONCAT('%', #{name}), '%'))
+		</if>
+	</select>
+
+
+    <select id="getMedicinalsYFW" resultMap="MedicinalVO">
+        SELECT
+        base.id AS baseId,
+        base.general_name,
+        base.spec,
+        base.source,
+        base.price,
+        base.menu_id,
+        pharmacy.decocting_type,
+        yfw.chinese_name,
+        CASE base.source
+        WHEN 24 THEN
+        yfw.consumption_unit
+        END AS doseUnit,
+        CASE
+        base.source
+        WHEN 24 THEN
+        yfw.packing_unit
+        END AS unit,
+        CASE base.source
+        WHEN 24 THEN
+        yfw.is_restricted_grade_antibiotics
+        END AS is_restricted_grade_antibiotics
+        FROM
+        zeroy_codex_base base
+        INNER JOIN zeroy_codex_yaofangwang yfw ON base.id = yfw.base_id
+        LEFT JOIN zeroy_pharmacy pharmacy ON base.source = pharmacy.source
+        LEFT JOIN shop_audit as c on c.pharmacy_id = pharmacy.id
+        WHERE
+        base.medicinal_type = #{medicinalType}
+        AND
+        base.is_enabled = 1
+        AND
+        yfw.goods_state = 1
+        AND
+        pharmacy.is_enabled = 1
+        AND (c.audit_status IS NULL OR c.audit_status IN (0, 1, 3,2,4))
+        AND
+        (base.stock <![CDATA[ > ]]> 0 OR base.stock IS NULL )
+        <if test="name != null and name != ''">
+            AND (base.general_name like CONCAT(CONCAT('%', #{name}), '%')
+            OR yfw.chinese_name like CONCAT(CONCAT('%', #{name}), '%'))
+        </if>
+        <if test="menuIds != null and menuIds.size() > 0">
+            AND base.menu_id in
+            <foreach collection="menuIds" item="item" open="(" close=")" separator="," >
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="getMedicinalsDingDang" resultMap="MedicinalVO">
+        SELECT
+		dingdang.code,
+        base.id AS baseId,
+        base.general_name,
+        base.spec,
+        base.source,
+        base.price,
+        base.menu_id,
+        pharmacy.decocting_type,
+        dingdang.chinese_name,
+        CASE base.source
+        WHEN 25 THEN
+        dingdang.consumption_unit
+        END AS doseUnit,
+        CASE
+        base.source
+        WHEN 25 THEN
+        dingdang.packing_unit
+        END AS unit,
+        CASE base.source
+        WHEN 25 THEN
+        dingdang.is_restricted_grade_antibiotics
+        END AS is_restricted_grade_antibiotics
+        FROM
+        zeroy_codex_base base
+        INNER JOIN zeroy_codex_dingdang dingdang ON base.id = dingdang.base_id
+        LEFT JOIN zeroy_pharmacy pharmacy ON base.source = pharmacy.source
+        WHERE
+        base.medicinal_type != 1
+        AND
+        base.is_enabled = 1
+        AND
+        pharmacy.is_enabled = 1
+        AND
+        (base.stock <![CDATA[ > ]]> 0 OR base.stock IS NULL )
+        <if test="name != null and name != ''">
+            AND (base.general_name like CONCAT(CONCAT('%', #{name}), '%')
+            OR dingdang.chinese_name like CONCAT(CONCAT('%', #{name}), '%'))
+        </if>
+    </select>
+</mapper>

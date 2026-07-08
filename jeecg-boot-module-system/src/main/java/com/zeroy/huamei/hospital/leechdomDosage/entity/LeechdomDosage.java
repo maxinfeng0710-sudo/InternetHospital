@@ -1,0 +1,84 @@
+package com.zeroy.huamei.hospital.leechdomDosage.entity;
+
+import java.io.Serializable;
+import java.io.UnsupportedEncodingException;
+import java.util.Date;
+import java.math.BigDecimal;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.jeecgframework.poi.excel.annotation.Excel;
+import org.jeecg.common.aspect.annotation.Dict;
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.EqualsAndHashCode;
+import lombok.experimental.Accessors;
+
+/**
+ * @Description: 药品剂型
+ * @Author: zeroy-cloud
+ * @Date:   2021-07-04
+ * @Version: V1.0
+ */
+@Data
+@TableName("zeroy_leechdom_dosage")
+@Accessors(chain = true)
+@EqualsAndHashCode(callSuper = false)
+@ApiModel(value="zeroy_leechdom_dosage对象", description="药品剂型")
+public class LeechdomDosage implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+	/**ID*/
+	@TableId(type = IdType.ASSIGN_ID)
+	@Excel(name = "ID", width = 15)
+    @ApiModelProperty(value = "ID")
+    private java.lang.String dosageno;
+	/**名称*/
+	
+	@Excel(name = "名称", width = 15)
+    @ApiModelProperty(value = "名称")
+    private java.lang.String leechdomdosage;
+	/**拼音码*/
+	
+	@Excel(name = "拼音码", width = 15)
+    @ApiModelProperty(value = "拼音码")
+    private java.lang.String spellno;
+	/**加成率*/
+	
+	@Excel(name = "加成率", width = 15)
+    @ApiModelProperty(value = "加成率")
+    private java.math.BigDecimal enhanceratio;
+	/**是否停用*/
+	
+	@Excel(name = "是否停用", width = 15, dicCode = "yn")
+	@Dict(dicCode = "yn")
+    @ApiModelProperty(value = "是否停用")
+    private java.lang.Integer isstop;
+	/**创建时间*/
+	
+	@JsonFormat(timezone = "GMT+8",pattern = "yyyy-MM-dd")
+    @DateTimeFormat(pattern="yyyy-MM-dd")
+    @ApiModelProperty(value = "创建时间")
+    private java.util.Date createTime;
+	/**修改时间*/
+	
+	@JsonFormat(timezone = "GMT+8",pattern = "yyyy-MM-dd")
+    @DateTimeFormat(pattern="yyyy-MM-dd")
+    @ApiModelProperty(value = "修改时间")
+    private java.util.Date updateTime;
+	/**创建人*/
+	
+    @ApiModelProperty(value = "创建人")
+    private java.lang.String createBy;
+	/**修改人*/
+	
+    @ApiModelProperty(value = "修改人")
+    private java.lang.String updateBy;
+	/**机构编码*/
+	
+    @ApiModelProperty(value = "机构编码")
+    private java.lang.String sysOrgCode;
+}

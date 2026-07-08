@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.shop.mapper.ShopOrderMapper">
+
+    <select id="list" resultType="com.zeroy.huamei.shop.vo.ShopOrderPageVO">
+        SELECT
+            CASE
+            A.pharmacy
+            WHEN 16 THEN
+            wborder.order_no
+            ELSE
+            A.out_trade_no
+            END AS thirdPartyId,
+            A.id,
+            A.create_time,
+            A.`status`,
+            A.delivery_status,
+            A.delivery_type,
+            A.pharmacy,
+            CASE
+            WHEN A.pharmacy = 19 AND E.rider_phone IS NOT NULL THEN E.intra_city_company
+            WHEN C.delivery IS NOT NULL THEN C.delivery
+            ELSE D.delivery_company_name
+            END AS delivery,
+            CASE
+            WHEN A.pharmacy = 19 AND E.rider_phone IS NOT NULL THEN E.rider_phone
+            WHEN C.delivery IS NOT NULL THEN C.delivery_waybill_code
+            ELSE D.delivery_express_nbr
+            END AS delivery_waybill_code,
+            B.`name`,
+            B.address,
+            B.phone,
+            A.goods_amount,
+            A.express_amount,
+            A.total_amount,
+            A.expire_time,
+            A.source,
+            A.insurance_claim,
+            A.equity_goods_discount,
+            A.equity_express_discount,
+            asr.refund_reason AS refund_remark,
+            COALESCE(invoice.statue, 2) AS fpStatue,
+            invoice.tax_id AS fpTaxId,
+            invoice.title AS fpTitle,
+            invoice.email AS fpEmail,
+            invoice.source AS fpSource,
+            CASE
+            A.pharmacy
+            WHEN 11 THEN '九州通大药房'
+            WHEN 12 THEN '仟佰岁大药房'
+            WHEN 13 THEN '福寿享大药房'
+            WHEN 14 THEN '仁正药房'
+            WHEN 24 THEN '药房网商城'
+            WHEN 15 THEN '睦康药房'
+            WHEN 16 THEN (
+            SELECT weibao_shop.merchant_name
+            FROM zeroy_codex_weibao
+            INNER JOIN weibao_shop ON zeroy_codex_weibao.shop_id = weibao_shop.shop_id
+            INNER JOIN order_goods ON zeroy_codex_weibao.base_id = order_goods.biz_id
+            where order_goods.order_id = A.id
+            LIMIT 1
+            )
+            WHEN 17 THEN '汇方千草药房'
+            WHEN 18 THEN '微保聚合同城药房'
+            WHEN 19 THEN (
+            SELECT yf_shop.merchant_name
+            FROM yf_shop
+            INNER JOIN order_goods
+            ON yf_shop.merchant_id = order_goods.merchant_id
+            where order_goods.order_id = A.id
+            LIMIT 1
+            )
+            WHEN 20 THEN '京东医疗金药房'
+            WHEN 25 THEN (
+            SELECT dingdang_shop.name
+            FROM zeroy_codex_dingdang
+            INNER JOIN dingdang_shop ON zeroy_codex_dingdang.shop_id = dingdang_shop.shop_id
+            INNER JOIN order_goods ON zeroy_codex_dingdang.base_id = order_goods.biz_id
+            where order_goods.order_id = A.id
+            LIMIT 1
+            )
+            END AS 'shopName'
+        FROM
+            shop_order A
+                LEFT JOIN weibao_order wborder ON wborder.huamei_order_id = A.id
+                LEFT JOIN order_address B ON A.id = B.order_id
+                LEFT JOIN huamei_express C ON C.order_id = A.id
+                LEFT JOIN weibao_express D ON D.huamei_order_id = A.id
+                LEFT JOIN yf_express_detail E ON E.third_party_id = A.out_trade_no
+                LEFT JOIN invoice_information invoice ON invoice.huamei_order_id = A.id
+                LEFT JOIN after_sale_record asr ON asr.business_id = A.id
+        <where>
+            A.`status` != -1
+            <if test="query.name!=null and query.name!=''">
+                AND B.`name` like CONCAT(CONCAT('%', #{query.name}), '%')
+            </if>
+            <if test="query.phone!=null and query.phone!=''">
+                AND B.phone like CONCAT(CONCAT('%', #{query.phone}), '%')
+            </if>
+            <if test="query.source!=null and query.source!=''">
+                AND A.source = #{query.source}
+            </if>
+            <if test="query.pharmacy!=null and query.pharmacy!=''">
+                AND A.pharmacy = #{query.pharmacy}
+            </if>
+            <if test="query.createTimeBegin != null">
+                AND A.create_time <![CDATA[ >= ]]> #{query.createTimeBegin}
+            </if>
+            <if test="query.createTimeEnd != null">
+                AND A.create_time <![CDATA[ <= ]]> #{query.createTimeEnd}
+            </if>
+            <if test="query.orderStatus == 1">
+                AND A.`status` = 1
+            </if>
+            <if test="query.orderStatus == 10">
+                AND A.`status` = 3
+            </if>
+            <if test="query.orderStatus == 9">
+                AND A.`status` = 4
+            </if>
+            <if test="query.orderStatus == 15">
+                AND A.`status` = 15
+            </if>
+            <if test="query.orderStatus == 2">
+                AND A.`delivery_status` = 0
+                AND A.`status` = 2
+            </if>
+            <if test="query.orderStatus == 3">
+                AND A.`delivery_status` = 1
+                AND A.`status` = 2
+            </if>
+            <if test="query.orderStatus == 8">
+                AND A.`delivery_status` = 3
+            </if>
+            <if test="query.id != null">
+                AND A.id = #{query.id}
+            </if>
+
+            <!-- 三方订单号 精准匹配 -->
+            <if test="query.thirdPartyId != null and query.thirdPartyId != ''">
+                AND (CASE WHEN A.pharmacy = 16 THEN wborder.order_no ELSE A.out_trade_no END) = #{query.thirdPartyId}
+            </if>
+        </where>
+        ORDER BY
+            A.create_time DESC
+    </select>
+
+    <select id="listShopBySwkData" resultType="com.zeroy.huamei.shop.dto.SwkDataDTO">
+        SELECT
+        s.id,
+        r.medical_record_time,
+        s.pay_time,
+        s.`status`,
+        a.`name` AS consignee,
+        a.phone AS phone,
+        a.address AS consignee_address,
+        s.total_amount,
+        r.ca_pdf_file_path,
+        s.expire_time,
+        s.delivery_status,
+        i.tax_id AS fpTaxId,
+        i.title AS fpTitle,
+        i.source AS fpSource,
+        i.email AS fpEmail,
+        i.statue AS fpStatue,
+        CASE
+        <!-- 未支付 -->
+        WHEN #{query.orderState} = 1 THEN '未支付'
+        <!-- 未发货 -->
+        WHEN #{query.orderState} = 2 THEN '配货中'
+        <!-- 已发货 -->
+        WHEN #{query.orderState} = 3 THEN '配送中'
+        <!-- 已完成 -->
+        WHEN #{query.orderState} = 4 THEN '已完成'
+        <!-- 已过期 -->
+        WHEN #{query.orderState} = 5 THEN '已过期'
+        ELSE
+        CASE
+        WHEN s.`status` = 1 THEN '待支付'
+        WHEN s.`status` = 2 AND s.delivery_status = 0 THEN '配货中'
+        WHEN s.`status` = 2 AND s.delivery_status = 1 THEN '配送中'
+        WHEN s.`status` = 2 AND s.delivery_status = 3 THEN '已完成'
+        WHEN s.`status` = 4 THEN '已过期'
+        ELSE '未知状态'
+        END
+        END AS statusDescription,
+        w.courier_company,
+        w.tracking_number
+        FROM
+        shop_order s
+        LEFT JOIN order_address a ON s.id = a.order_id
+        LEFT JOIN zeroy_medical_record r ON r.interrogation_id = s.interrogation_id
+        LEFT JOIN swk_express_detail w ON s.id = w.shop_order_id
+        LEFT JOIN invoice_information i ON s.id = i.huamei_order_id
+        <where>
+            s.source = 163
+
+            <!-- 1. 收货人模糊查询-->
+            <if test="query.consignee != null and query.consignee.trim() != ''">
+                AND a.`name` LIKE CONCAT('%', #{query.consignee}, '%')
+            </if>
+
+            <!-- 2. 病历时间范围查询-->
+            <if test="query.medicalRecordIssueTimeStart != null">
+                AND r.medical_record_time <![CDATA[ >= ]]> #{query.medicalRecordIssueTimeStart, jdbcType=TIMESTAMP}
+            </if>
+            <if test="query.medicalRecordIssueTimeEnd != null">
+                AND r.medical_record_time <![CDATA[ <= ]]> #{query.medicalRecordIssueTimeEnd, jdbcType=TIMESTAMP}
+            </if>
+
+            <if test="query.orderState != null">
+                AND CASE #{query.orderState}
+                <!--              未支付  -->
+                WHEN 1 THEN s.`status` = 1
+                <!--                未发货-->
+                WHEN 2 THEN s.delivery_status = 0 AND s.`status` = 2
+                <!--                已发货-->
+                WHEN 3 THEN s.delivery_status = 1 AND s.`status` = 2
+                <!--                已完成-->
+                WHEN 4 THEN s.delivery_status = 3 AND s.`status` = 2
+                <!--                已过期-->
+                WHEN 5 THEN s.status = 4
+                ELSE 1 = 1
+                END
+            </if>
+        </where>
+        ORDER BY r.medical_record_time DESC
+    </select>
+
+    <select id="listShopBySwkPDFData" resultType="com.zeroy.huamei.shop.dto.SwkDataDTO">
+        SELECT
+        r.ca_pdf_file_path,
+        a.`name` AS consignee,
+        r.medical_record_time
+        FROM
+        shop_order s
+        LEFT JOIN order_address a ON s.id = a.order_id
+        LEFT JOIN zeroy_medical_record r ON r.interrogation_id = s.interrogation_id
+        LEFT JOIN swk_express_detail w ON s.id = w.shop_order_id
+        <where>
+            s.source = 163
+
+            <if test="query.ids != null and query.ids.trim() != ''">
+                AND s.id IN
+                (
+                <foreach item="id" collection="query.ids.split(',')" separator=",">
+                    #{id}
+                </foreach>
+                )
+            </if>
+
+            <if test="query.ids == null or query.ids.trim() == ''">
+                <if test="query.consignee != null and query.consignee.trim() != ''">
+                    AND a.`name` LIKE CONCAT('%', #{query.consignee}, '%')
+                </if>
+
+                <if test="query.medicalRecordIssueTimeStart != null">
+                    AND r.medical_record_time <![CDATA[ >= ]]> #{query.medicalRecordIssueTimeStart, jdbcType=TIMESTAMP}
+                </if>
+                <if test="query.medicalRecordIssueTimeEnd != null">
+                    AND r.medical_record_time <![CDATA[ <= ]]> #{query.medicalRecordIssueTimeEnd, jdbcType=TIMESTAMP}
+                </if>
+
+                <if test="query.orderState != null">
+                    AND CASE #{query.orderState}
+                    <!-- 未支付  -->
+                    WHEN 1 THEN s.`status` = 1
+                    <!-- 未发货-->
+                    WHEN 2 THEN s.delivery_status = 0 AND s.`status` = 2
+                    <!-- 已发货-->
+                    WHEN 3 THEN s.delivery_status = 1 AND s.`status` = 2
+                    <!-- 已完成-->
+                    WHEN 4 THEN s.delivery_status = 3 AND s.`status` = 2
+                    <!-- 已过期-->
+                    WHEN 5 THEN s.status = 4
+                    ELSE 1 = 1
+                    END
+                </if>
+            </if>
+        </where>
+        ORDER BY r.medical_record_time DESC
+    </select>
+
+    <select id="listShopBySwkPDFDataExportXls" resultType="com.zeroy.huamei.shop.dto.SwkDataDTO">
+        SELECT
+        s.id,
+        r.medical_record_time,
+        s.pay_time,
+        s.`status`,
+        a.`name` AS consignee,
+        a.phone AS phone,
+        a.address AS consignee_address,
+        s.total_amount,
+        r.ca_pdf_file_path,
+        s.expire_time,
+        s.delivery_status,
+        i.tax_id AS fpTaxId,
+        i.title AS fpTitle,
+        i.source AS fpSource,
+        i.email AS fpEmail,
+        i.statue AS fpStatue,
+        CASE
+        <!-- 未支付 -->
+        WHEN #{query.orderState} = 1 THEN '未支付'
+        <!-- 未发货 -->
+        WHEN #{query.orderState} = 2 THEN '配货中'
+        <!-- 已发货 -->
+        WHEN #{query.orderState} = 3 THEN '配送中'
+        <!-- 已完成 -->
+        WHEN #{query.orderState} = 4 THEN '已完成'
+        <!-- 已过期 -->
+        WHEN #{query.orderState} = 5 THEN '已过期'
+        ELSE
+        CASE
+        WHEN s.`status` = 1 THEN '待支付'
+        WHEN s.`status` = 2 AND s.delivery_status = 0 THEN '配货中'
+        WHEN s.`status` = 2 AND s.delivery_status = 1 THEN '配送中'
+        WHEN s.`status` = 2 AND s.delivery_status = 3 THEN '已完成'
+        WHEN s.`status` = 4 THEN '已过期'
+        ELSE '未知状态'
+        END
+        END AS statusDescription,
+        w.courier_company,
+        w.tracking_number
+        FROM
+        shop_order s
+        LEFT JOIN order_address a ON s.id = a.order_id
+        LEFT JOIN zeroy_medical_record r ON r.interrogation_id = s.interrogation_id
+        LEFT JOIN swk_express_detail w ON s.id = w.shop_order_id
+        LEFT JOIN invoice_information i ON s.id = i.huamei_order_id
+        <where>
+            s.source = 163
+
+            <if test="query.ids != null and query.ids.trim() != ''">
+                AND s.id IN
+                (
+                <foreach item="id" collection="query.ids.split(',')" separator=",">
+                    #{id}
+                </foreach>
+                )
+            </if>
+
+            <if test="query.ids == null or query.ids.trim() == ''">
+                <if test="query.consignee != null and query.consignee.trim() != ''">
+                    AND a.`name` LIKE CONCAT('%', #{query.consignee}, '%')
+                </if>
+
+                <if test="query.medicalRecordIssueTimeStart != null">
+                    AND r.medical_record_time <![CDATA[ >= ]]> #{query.medicalRecordIssueTimeStart, jdbcType=TIMESTAMP}
+                </if>
+                <if test="query.medicalRecordIssueTimeEnd != null">
+                    AND r.medical_record_time <![CDATA[ <= ]]> #{query.medicalRecordIssueTimeEnd, jdbcType=TIMESTAMP}
+                </if>
+
+                <if test="query.orderState != null">
+                    AND CASE #{query.orderState}
+                    <!-- 未支付  -->
+                    WHEN 1 THEN s.`status` = 1
+                    <!-- 未发货-->
+                    WHEN 2 THEN s.delivery_status = 0 AND s.`status` = 2
+                    <!-- 已发货-->
+                    WHEN 3 THEN s.delivery_status = 1 AND s.`status` = 2
+                    <!-- 已完成-->
+                    WHEN 4 THEN s.delivery_status = 3 AND s.`status` = 2
+                    <!-- 已过期-->
+                    WHEN 5 THEN s.status = 4
+                    ELSE 1 = 1
+                    END
+                </if>
+            </if>
+        </where>
+        ORDER BY r.medical_record_time DESC
+    </select>
+</mapper>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.zeroyDoctor.mapper.DoctorExportXlsMapper">
+
+    <select id="doctorExportXlsList" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.DoctorExportXlsVO">
+        SELECT
+            diag_id,
+            MAX(create_time) AS create_time,
+            MAX(send_statue) AS send_statue,
+            COUNT(*) AS totalCount,
+            SUM(CASE WHEN statue = 1 THEN 1 ELSE 0 END) AS chenggong,
+            SUM(CASE WHEN statue = 0 THEN 1 ELSE 0 END) AS shibai
+        FROM
+            zeroy_doctor_export_xls
+        GROUP BY
+            diag_id
+        ORDER BY
+            MAX(create_time) DESC
+    </select>
+</mapper>

@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.zeroyDoctor.mapper.ZeroyDoctorMapper">
+
+
+    <select id="findListByNewPage" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorListVO">
+        SELECT
+        doc.*,
+        usr.organization_id,
+        usr.id_card,
+        usr.is_back_up,
+        usr.telephone,
+        usr.user_type,
+        usr.is_enabled,
+        r.state,
+        r.reason_rejection,
+        r.reason_rejection_date,
+        usr.id AS userinfoId,
+        usr.is_open_video,
+        usr.is_open_phone,
+        usr.is_ophthalmology_jurisdiction,
+        usr.is_show,
+        r.hospital,
+        usr.is_open_telephone_reminder,
+        usr.is_open_graphic,
+        usr.sms_alerts,
+        usr.label AS labels,
+        r.id AS doctorRegisterId,
+        usr.telephone_reminder_begin_minute,
+        usr.telephone_reminder_begin_hour,
+        usr.telephone_reminder_end_minute,
+        usr.telephone_reminder_end_hour,
+        usr.is_gp,
+        t.login_time,
+        t.logout_time
+        FROM
+        zeroy_doctor doc
+        LEFT JOIN zeroy_userinfo usr ON doc.user_id = usr.id
+        LEFT JOIN zeroy_organization org ON usr.organization_id = org.id
+        LEFT JOIN doctor_register r ON r.phone = usr.user_account
+        LEFT JOIN (
+        SELECT lt.*
+        FROM login_doctor_time lt
+        INNER JOIN (
+        SELECT user_account, MAX(login_time) AS max_login_time
+        FROM login_doctor_time
+        GROUP BY user_account
+        ) latest ON lt.user_account = latest.user_account AND lt.login_time = latest.max_login_time
+        ) t ON t.user_account = usr.user_account
+        <where>
+            <if test="query.userName != null and query.userName != ''">
+                AND doc.`name` like CONCAT(CONCAT('%', #{query.userName}), '%')
+            </if>
+            <if test="query.organizationId != null">
+                AND usr.organization_id = #{query.organizationId}
+            </if>
+            <if test="query.institutionId != null ">
+                AND org.institution_id = #{query.institutionId}
+            </if>
+            <if test="query.telephoneDesEncrypt != null ">
+                AND usr.telephone = #{query.telephoneDesEncrypt}
+            </if>
+            <if test="query.isEnabled != null ">
+                AND usr.is_enabled = #{query.isEnabled}
+            </if>
+            <if test="query.isBackUp != null ">
+                AND usr.is_back_up = #{query.isBackUp}
+            </if>
+            <if test="query.state != null ">
+                AND r.state = #{query.state}
+            </if>
+            <if test="query.label != null and query.label.size() > 0">
+                AND usr.label IN
+                <foreach collection="query.label" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY doc.create_time DESC
+    </select>
+
+
+    <select id="queryPageListExportXls" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorListExcelVO">
+        SELECT
+        doc.*,
+        usr.organization_id,
+        usr.id_card,
+        usr.is_back_up,
+        usr.telephone,
+        usr.user_type,
+        usr.is_enabled,
+        r.state,
+        r.reason_rejection,
+        r.reason_rejection_date,
+        usr.id AS userinfoId,
+        usr.is_open_video,
+        usr.is_open_phone,
+        usr.is_ophthalmology_jurisdiction,
+        usr.is_show,
+        r.hospital,
+        usr.is_open_telephone_reminder,
+        usr.is_open_graphic,
+        usr.sms_alerts,
+        usr.label AS labels,
+        r.id AS doctorRegisterId,
+        usr.telephone_reminder_begin_minute,
+        usr.telephone_reminder_begin_hour,
+        usr.telephone_reminder_end_minute,
+        usr.telephone_reminder_end_hour,
+        usr.is_gp,
+        t.login_time,
+        t.logout_time
+        FROM
+        zeroy_doctor doc
+        LEFT JOIN zeroy_userinfo usr ON doc.user_id = usr.id
+        LEFT JOIN zeroy_organization org ON usr.organization_id = org.id
+        LEFT JOIN doctor_register r ON r.phone = usr.user_account
+        LEFT JOIN (
+        SELECT lt.*
+        FROM login_doctor_time lt
+        INNER JOIN (
+        SELECT user_account, MAX(login_time) AS max_login_time
+        FROM login_doctor_time
+        GROUP BY user_account
+        ) latest ON lt.user_account = latest.user_account AND lt.login_time = latest.max_login_time
+        ) t ON t.user_account = usr.user_account
+        <where>
+            <if test="query.userName != null and query.userName != ''">
+                AND doc.`name` = #{query.userName}
+            </if>
+            <if test="query.organizationId != null">
+                AND usr.organization_id = #{query.organizationId}
+            </if>
+            <if test="query.institutionId != null ">
+                AND org.institution_id = #{query.institutionId}
+            </if>
+            <if test="query.telephoneDesEncrypt != null ">
+                AND usr.telephone = #{query.telephoneDesEncrypt}
+            </if>
+            <if test="query.isEnabled != null ">
+                AND usr.is_enabled = #{query.isEnabled}
+            </if>
+            <if test="query.isBackUp != null ">
+                AND usr.is_back_up = #{query.isBackUp}
+            </if>
+            <if test="query.state != null ">
+                AND r.state = #{query.state}
+            </if>
+        </where>
+    </select>
+
+    <select id="doctorEnrollDetail" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorListVO">
+        SELECT
+        doc.*,
+        usr.organization_id,
+        usr.id_card,
+        usr.is_back_up,
+        usr.telephone,
+        usr.user_type,
+        usr.is_enabled,
+        r.state,
+        r.reason_rejection,
+        r.reason_rejection_date,
+        usr.id AS userinfoId,
+        usr.is_open_video,
+        usr.is_open_phone,
+        usr.is_ophthalmology_jurisdiction,
+        usr.is_show,
+        r.hospital,
+        usr.is_open_telephone_reminder,
+        usr.is_open_graphic,
+        usr.sms_alerts,
+        usr.label AS labels,
+        r.id AS doctorRegisterId,
+        usr.telephone_reminder_begin_minute,
+        usr.telephone_reminder_begin_hour,
+        usr.telephone_reminder_end_minute,
+        usr.telephone_reminder_end_hour,
+        usr.is_gp
+        FROM
+        zeroy_doctor doc
+        LEFT JOIN zeroy_userinfo usr ON doc.user_id = usr.id
+        LEFT JOIN zeroy_organization org ON usr.organization_id = org.id
+        LEFT JOIN doctor_register r ON r.phone = usr.user_account
+        <where>
+            <if test="query.id != null and query.id != ''">
+                AND doc.`id` = #{query.id}
+            </if>
+        </where>
+    </select>
+</mapper>

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.patient.mapper.PatientMapper">
+
+	<select id="getMyPrescriptionByWechatId" resultType="com.zeroy.huamei.hospital.prescription.vo.PrescriptionVO">
+		SELECT
+			C.id,
+			C.opening_date,
+			D.`name`,
+			D.id_card,
+			D.id_card_type,
+			D.birthday,
+			D.sex AS patient_sex,
+			zmr.diagnosis,
+		    zmr.syndrome_type,
+			C.medical_source,
+			C.order_status,
+			C.express_status,
+		    C.`status` AS prescription_status,
+		    C.recipe_type
+		FROM
+			prescription C
+				LEFT JOIN zeroy_medical_record zmr ON zmr.interrogation_id = C.interrogation_id
+				LEFT JOIN zeroy_quote_interrogation A ON A.id = C.interrogation_id
+				LEFT JOIN zeroy_person B ON A.person_id = B.id
+				LEFT JOIN zeroy_familyfiles D ON A.familyfiles_id = D.id
+		WHERE
+			B.wechat_id = #{wechatId}
+		AND C.`status` in (2, 9)
+		ORDER BY
+			C.opening_date DESC
+	</select>
+
+	<select id="getPersonByOrderNo" resultType="com.zeroy.huamei.hospital.person.entity.Person">
+		SELECT
+			zf.person_id AS id,
+			zf.telephone
+		FROM
+			prescription P
+			    LEFT JOIN zeroy_quote_interrogation zqi ON P.interrogation_id = zqi.id
+			    LEFT JOIN zeroy_familyfiles zf ON zqi.familyfiles_id = zf.id
+			    LEFT JOIN jiuzt_prescription jiuztP ON P.id = jiuztP.prescription_id
+				LEFT JOIN jiuzt_order jo ON jo.jiuzt_prescription_id = jiuztP.id
+		WHERE
+			J.order_no = #{orderNo}
+	</select>
+
+	<select id="getMyHealth" resultType="com.zeroy.huamei.hospital.patient.vo.MyHealthVO">
+		SELECT
+		*
+		FROM
+		(
+			SELECT
+			A.id AS interrogationId,
+			null AS jiuzt_prescription_id,
+			A.create_time AS interrogationTime,
+			doc.name AS doctorName,
+			D.organization_name AS organizationName,
+			'问诊' AS type,
+			'' AS prescriptionNumber,
+			'' AS mStatus,
+			A.interrogation_state AS interrogationState
+			FROM
+			zeroy_quote_interrogation A
+			JOIN zeroy_person B ON A.person_id = B.id
+			JOIN zeroy_doctor doc ON A.doctor_id = doc.id
+			LEFT JOIN zeroy_userinfo userinfo  ON userinfo.id = doc.user_id
+			JOIN zeroy_organization D ON userinfo.organization_id = D.id
+			WHERE
+			A.interrogation_type <![CDATA[  <>  ]]> 0
+			AND A.m_type = 1
+			AND ( A.interrogation_state = 3 OR A.interrogation_state = 1 )
+			AND A.person_id = #{id}
+		UNION ALL
+			SELECT
+			A.id AS interrogationId,
+			jztp.id AS jiuzt_prescription_id,
+			A.opening_date AS interrogationTime,
+			doc.`name` AS doctorName,
+			E.organization_name AS organizationName,
+			'西药' AS type,
+			F.outpatient_no AS prescriptionNumber,
+			A.order_status AS mStatus,
+			'' AS interrogationState
+			FROM
+			prescription A
+			JOIN zeroy_quote_interrogation F ON A.interrogation_id = F.id
+			JOIN zeroy_person B ON F.person_id = B.id
+			LEFT JOIN jiuzt_prescription jztp ON jztp.hm_prescription_id = A.id
+			LEFT JOIN zeroy_doctor doc ON F.doctor_id = doc.id
+			LEFT JOIN zeroy_userinfo userinfo  ON userinfo.id = doc.user_id
+			LEFT JOIN zeroy_organization E ON userinfo.organization_id = E.id
+			WHERE
+			F.person_id = #{id}
+			AND (A.`status` = 2 OR A.`status` = 9)
+		) AA
+		ORDER BY
+		interrogationTime DESC
+	</select>
+
+	<select id="getInquireUnpaidByWechatId" resultType="com.zeroy.huamei.hospital.quoteinterrogation.vo.QuoteInterrogationOrderVO">
+		SELECT
+			A.id,
+			A.familyfiles_id,
+			A.person_id,
+			A.outpatient_no,
+			A.interrogation_question,
+			A.interrogation_price,
+			A.interrogation_state,
+			A.doctor_id,
+			A.receive_time,
+			A.interrogation_type,
+			A.m_type,
+			A.is_pj,
+			A.last_diagnosis,
+			A.wx_id,
+		    A.create_time,
+			H.`name`,
+			H.id_card,
+			H.sex AS patient_sex,
+			H.birthday AS patient_birthday,
+			H.id_card_type AS patient_id_card_type,
+			H.relationship,
+			C.`name` AS doctor_name,
+			C.avatar,
+			C.professional_title,
+			D.organization_name,
+			A.time_of_onset
+		FROM
+			zeroy_quote_interrogation A
+				LEFT JOIN zeroy_person B ON A.person_id = B.id
+				LEFT JOIN zeroy_doctor C ON A.doctor_id = C.id
+				LEFT JOIN zeroy_userinfo E ON E.id = C.user_id
+				LEFT JOIN zeroy_organization D ON E.organization_id = D.id
+				LEFT JOIN zeroy_familyfiles H ON A.familyfiles_id = H.id
+		WHERE
+		      A.m_type = 0
+		AND A.interrogation_state = 6
+		AND B.wechat_id= #{wechatId}
+		ORDER BY A.create_time DESC
+	</select>
+
+	<select id="getMyDoctorById" resultType="com.zeroy.huamei.hospital.zeroyDoctor.vo.ZeroyDoctorTopVO">
+		SELECT
+			C.id,
+			C.`name` AS doctorName,
+			C.professional_title,
+			C.specialty,
+			C.brief_introduction,
+			C.avatar,
+			B.is_open_phone,
+			B.is_open_video,
+			B.is_open_graphic,
+			D.`name` AS hospitalName,
+			D.`level`,
+			E.organization_name,(
+				SELECT
+					COUNT(*)
+				FROM
+					zeroy_quote_interrogation
+				WHERE
+					doctor_id = C.id
+			) AS interrogationNumber,
+			C.image_fee,
+			C.phone_fee,
+			C.video_fee
+		FROM
+			zeroy_focus A
+				LEFT JOIN zeroy_person p ON A.person_health_id = p.id
+				LEFT JOIN zeroy_doctor C ON C.id = A.doctor_id
+				LEFT JOIN zeroy_userinfo B ON C.user_id = B.id
+				LEFT JOIN zeroy_organization E ON B.organization_id = E.id
+				LEFT JOIN zeroy_hospital D ON E.institution_id = D.id
+		WHERE
+			p.wechat_id = #{wechatId}
+	</select>
+
+</mapper>

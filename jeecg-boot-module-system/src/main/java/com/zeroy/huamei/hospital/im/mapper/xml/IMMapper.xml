@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.im.mapper.IMMapper">
+
+    <resultMap id="IMMessageVO" type="com.zeroy.huamei.hospital.im.vo.IMMessageVO" >
+        <result column="messages" property="message" />
+        <result column="create_time" property="time" />
+        <result column="type" property="type" />
+        <result column="name" property="name" />
+        <result column="avatar" property="avatar" />
+        <result column="isDr" property="isDr" />
+    </resultMap>
+
+
+    <select id="getIMMessagesByQuoteId" resultMap="IMMessageVO">
+        SELECT
+            im.messages,
+            im.create_time,
+            im.type,
+            CASE WHEN doc.`name` IS NULL THEN
+                    family.`name` ELSE doc.`name`
+            END AS 'name',
+            CASE WHEN doc.`name` IS NULL THEN
+                    person.avatar ELSE doc.avatar
+            END AS 'avatar',
+            CASE WHEN doc.`name` IS NULL THEN
+                    FALSE ELSE TRUE
+            END AS 'isDr'
+        FROM
+            im_messages im
+                LEFT JOIN zeroy_doctor doc ON im.from_id = doc.id
+                LEFT JOIN zeroy_quote_interrogation quote ON im.interrogation_id = quote.id
+                LEFT JOIN zeroy_person person ON quote.person_id = person.id
+                LEFT JOIN zeroy_familyfiles family ON quote.familyfiles_id = family.id
+        WHERE
+            im.interrogation_id = #{id}
+            AND im.type != 2
+	        AND im.type != 3
+            AND im.status !=3
+            AND im.status !=4
+        ORDER BY
+            im.create_time ASC
+    </select>
+
+    <select id="getOfflineMessagesFromPatient" resultType="com.zeroy.huamei.hospital.messages.vo.MessagesVO">
+        SELECT
+            A.id,
+            A.messages,
+            A.create_time,
+            A.from_id AS 'from',
+            B.avatar,
+            A.to_id AS 'to'
+        FROM
+            im_messages A
+                LEFT JOIN zeroy_person B ON A.from_id = B.id
+        WHERE
+            A.from_id = #{fromId}
+          AND A.interrogation_id = #{wzid}
+          AND A.`status` = #{status}
+        ORDER BY
+            A.create_time ASC
+    </select>
+
+    <select id="getOfflineMessagesBySelfFormDoctor" resultType="com.zeroy.huamei.hospital.messages.vo.MessagesVO">
+        SELECT
+        A.id,
+        A.messages,
+        A.create_time,
+        A.from_id AS 'from',
+        B.avatar,
+        A.to_id AS 'to'
+        FROM
+        im_messages A
+        LEFT JOIN zeroy_doctor B ON A.from_id = B.id
+        <where>
+            <if test="toId!=null and toId!=''">
+                AND A.to_id = #{toId}
+            </if>
+            AND A.interrogation_id = #{wzid}
+            AND A.`status` = #{status}
+        </where>
+        ORDER BY
+        A.create_time ASC
+    </select>
+
+    <select id="getOfflineMessagesBySelfFormPatient" resultType="com.zeroy.huamei.hospital.messages.vo.MessagesVO">
+        SELECT
+        A.id,
+        A.messages,
+        A.create_time,
+        A.from_id AS 'from',
+        B.avatar,
+        A.to_id AS 'to'
+        FROM
+        im_messages A
+        LEFT JOIN zeroy_person B ON A.from_id = B.id
+        <where>
+            <if test="fromId!=null and fromId!=''">
+                A.from_id = #{fromId}
+            </if>
+            AND A.interrogation_id = #{wzid}
+            AND A.`status` = #{status}
+        </where>
+        ORDER BY
+        A.create_time ASC
+    </select>
+
+    <select id="getOfflineMessagesFromDoctor" resultType="com.zeroy.huamei.hospital.messages.vo.MessagesVO">
+        SELECT
+            A.id,
+            A.messages,
+            A.create_time,
+            A.from_id AS 'from',
+                B.avatar,
+             A.to_id AS 'to'
+        FROM
+            im_messages A
+                LEFT JOIN zeroy_doctor B ON A.from_id = B.id
+                LEFT JOIN zeroy_person C ON A.to_id = C.id
+        <where>
+        <if test="fromId!=null and fromId!=''">
+            A.from_id = #{fromId}
+        </if>
+        AND A.to_id = #{toId}
+        AND A.interrogation_id = #{wzid}
+        AND A.`status` = #{status}
+        </where>
+        ORDER BY
+            A.create_time ASC
+    </select>
+</mapper>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.thirdParty.yifeng.mapper.YfShopMapper">
+
+    <sql id="distanceFormula">
+        6371 * 2 * ASIN(SQRT(
+        POWER(SIN((RADIANS(a.lat) - RADIANS(#{latitude})) / 2), 2) +
+        COS(RADIANS(#{latitude})) * COS(RADIANS(a.lat)) *
+        POWER(SIN((RADIANS(a.lng) - RADIANS(#{longitude})) / 2), 2)
+        ))
+    </sql>
+
+    <select id="selectfindPointsWithinDistance" resultType="com.zeroy.huamei.hospital.thirdParty.yifeng.entity.YfShop">
+        SELECT
+        a.id,
+        a.merchant_id,
+        a.merchant_name,
+        a.address,
+        a.mobile_name,
+        a.mobile,
+        a.create_time,
+        a.pharmacy_id,
+        a.status,
+        a.lng,
+        a.lat,
+        c.qualification,
+        <include refid="distanceFormula"/> AS distance_km
+        FROM
+        yf_shop as a
+        left join zeroy_pharmacy as b
+        on a.pharmacy_id = b.id
+        left join shop_audit as c
+        on c.pharmacy_id = CONCAT(a.id, '_',a.merchant_id)
+        WHERE
+        a.lat BETWEEN #{latitude} - 0.027 AND #{latitude} + 0.027
+        AND a.lng BETWEEN #{longitude} - 0.031 AND #{longitude} + 0.031
+        AND b.is_enabled = 1
+        AND (c.audit_status IS NULL OR c.audit_status IN (0, 1, 3))
+        HAVING
+        distance_km <![CDATA[<=]]> 5
+        ORDER BY
+        distance_km
+        LIMIT 10
+    </select>
+</mapper>

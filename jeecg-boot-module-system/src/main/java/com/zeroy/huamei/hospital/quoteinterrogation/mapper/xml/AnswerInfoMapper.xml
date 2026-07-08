@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.quoteinterrogation.mapper.AnswerInfoMapper">
+
+	<delete id="deleteByMainId" parameterType="java.lang.String">
+		DELETE 
+		FROM  zeroy_answerinfo 
+		WHERE
+			 interrogationid = #{mainId} 	</delete>
+	
+	<select id="selectByMainId" parameterType="java.lang.String" resultType="com.zeroy.huamei.hospital.quoteinterrogation.entity.AnswerInfo">
+		SELECT * 
+		FROM  zeroy_answerinfo
+		WHERE
+			 interrogationid = #{quoteInterrogationId} 	</select>
+
+	<select id="getQuestions" resultType="com.zeroy.huamei.hospital.quoteinterrogation.vo.AnswerInfoVO">
+		SELECT
+			B.id,
+			Q.question,
+			Q.look_number,
+			Q.create_time,
+			B.question_id,
+			B.answer_text,
+			C.user_name,
+			D.professional_title,
+			F.`name`,
+			D.avatar
+		FROM
+			quick_questions Q
+				JOIN zeroy_answer_info B ON B.question_id = Q.id
+				LEFT JOIN zeroy_userinfo C ON B.doctor_id = C.id
+				LEFT JOIN zeroy_doctor D ON D.user_id = C.id
+				LEFT JOIN zeroy_organization E ON C.organization_id = E.id
+				LEFT JOIN zeroy_hospital F ON E.institution_id = F.id
+		ORDER BY
+			Q.create_time DESC
+		LIMIT ${limit1},${limit2}
+	</select>
+</mapper>

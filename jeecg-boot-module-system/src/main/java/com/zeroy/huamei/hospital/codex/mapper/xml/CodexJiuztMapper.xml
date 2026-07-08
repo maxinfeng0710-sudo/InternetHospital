@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.codex.mapper.CodexJiuztMapper">
+
+    <resultMap id="CodexJiuzt" type="com.zeroy.huamei.hospital.codex.entity.CodexJiuzt" >
+        <result column="id" property="id" />
+        <result column="code" property="code" />
+        <result column="base_id" property="baseId" />
+        <result column="brand_id" property="brandId" />
+        <result column="brand_name" property="brandName" />
+        <result column="chinese_name" property="chineseName" />
+        <result column="medical_product_type" property="medicalProductType" />
+        <result column="medical_product_type_desc" property="medicalProductTypeDesc" />
+        <result column="category_code" property="categoryCode" />
+        <result column="category_name" property="categoryName" />
+        <result column="medical_type" property="medicalType" />
+        <result column="medical_type_desc" property="medicalTypeDesc" />
+        <result column="medical_symptom" property="medicalSymptom" />
+        <result column="yiqing_flag" property="yiqingFlag" />
+        <result column="calculation_unit_name" property="calculationUnitName" />
+        <result column="medical_disease" property="medicalDisease" />
+        <result column="medical_potion_type" property="medicalPotionType" />
+        <result column="medical_otc_type" property="medicalOtcType" />
+        <result column="medical_otc_type_desc" property="medicalOtcTypeDesc" />
+        <result column="administration" property="administration" />
+        <result column="administration_desc" property="administrationDesc" />
+        <result column="bar_code" property="barCode" />
+        <result column="consumption" property="consumption" />
+        <result column="consumption_unit" property="consumptionUnit" />
+        <result column="consumption_unit_desc" property="consumptionUnitDesc" />
+        <result column="day_frequency" property="dayFrequency" />
+        <result column="commodity_form" property="commodityForm" />
+        <result column="first_classification" property="firstClassification" />
+        <result column="second_classification" property="secondClassification" />
+        <result column="third_classification" property="thirdClassification" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+
+        <result column="general_name" property="generalName" />
+        <result column="custom_no" property="customNo" />
+        <result column="product_area" property="productArea" />
+        <result column="approval_number" property="approvalNumber" />
+        <result column="is_enabled" property="isEnabled" />
+        <result column="is_upload" property="isUpload" />
+    </resultMap>
+
+    <sql id="base_column_list">
+        jiuzt.id,
+        jiuzt.code,
+        jiuzt.base_id,
+        jiuzt.brand_id,
+        jiuzt.brand_name,
+        jiuzt.chinese_name,
+        jiuzt.medical_product_type,
+        jiuzt.medical_product_type_desc,
+        jiuzt.category_code,
+        jiuzt.category_name,
+        jiuzt.medical_type,
+        jiuzt.medical_type_desc,
+        jiuzt.medical_symptom,
+        jiuzt.yiqing_flag,
+        jiuzt.calculation_unit_name,
+        jiuzt.medical_disease,
+        jiuzt.medical_potion_type,
+        jiuzt.medical_otc_type,
+        jiuzt.medical_otc_type_desc,
+        jiuzt.administration,
+        jiuzt.administration_desc,
+        jiuzt.bar_code,
+        jiuzt.consumption,
+        jiuzt.consumption_unit,
+        jiuzt.consumption_unit_desc,
+        jiuzt.day_frequency,
+        jiuzt.commodity_form,
+        jiuzt.first_classification,
+        jiuzt.second_classification,
+        jiuzt.third_classification,
+        jiuzt.total_dose,
+        jiuzt.packing_unit,
+
+        base.general_name,
+        base.custom_no,
+        base.product_area,
+        base.approval_number,
+        base.spec,
+        base.create_time,
+        base.update_time,
+        base.price,
+        base.is_enabled,
+        base.is_upload
+    </sql>
+
+    <insert id="saveJiuztList" parameterType="java.util.List">
+        INSERT INTO zeroy_codex_jiuzt(
+            id,
+            code,
+            base_id,
+            brand_id,
+            brand_name,
+            chinese_name,
+            medical_product_type,
+            medical_product_type_desc,
+            category_code,
+            category_name,
+            medical_type,
+            medical_type_desc,
+            medical_symptom,
+            yiqing_flag,
+            calculation_unit_name,
+            medical_disease,
+            medical_potion_type,
+            medical_otc_type,
+            medical_otc_type_desc,
+            administration,
+            administration_desc,
+            bar_code,
+            consumption,
+            consumption_unit,
+            consumption_unit_desc,
+            day_frequency,
+            commodity_form,
+            first_classification,
+            second_classification,
+            third_classification
+        )
+        VALUES
+        <foreach collection="list" item="codex" separator=",">
+            (
+            #{codex.id},
+            #{codex.code},
+            #{codex.baseId},
+            #{codex.brandId},
+            #{codex.brandName},
+            #{codex.chineseName},
+            #{codex.medicalProductType},
+            #{codex.medicalProductTypeDesc},
+            #{codex.categoryCode},
+            #{codex.categoryName},
+            #{codex.medicalType},
+            #{codex.medicalTypeDesc},
+            #{codex.medicalSymptom},
+            #{codex.yiqingFlag},
+            #{codex.calculationUnitName},
+            #{codex.medicalDisease},
+            #{codex.medicalPotionType},
+            #{codex.medicalOtcType},
+            #{codex.medicalOtcTypeDesc},
+            #{codex.administration},
+            #{codex.administrationDesc},
+            #{codex.barCode},
+            #{codex.consumption},
+            #{codex.consumptionUnit},
+            #{codex.consumptionUnitDesc},
+            #{codex.dayFrequency},
+            #{codex.commodityForm},
+            #{codex.firstClassification},
+            #{codex.secondClassification},
+            #{codex.thirdClassification}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="queryPageList" resultMap="CodexJiuzt">
+        SELECT <include refid="base_column_list" />
+        FROM zeroy_codex_jiuzt jiuzt
+        LEFT JOIN zeroy_codex_base base
+        ON jiuzt.base_id = base.id
+        <where>
+            <if test="codex.menuId != null">
+                AND base.menu_id = #{codex.menuId}
+            </if>
+            <if test="codex.code!=null and codex.code!=''">
+                AND jiuzt.code = #{codex.code}
+            </if>
+            <if test="codex.generalName!=null and codex.generalName!=''">
+                AND base.general_name like CONCAT(CONCAT('%', #{codex.generalName}), '%')
+            </if>
+            <if test="codex.productArea!=null and codex.productArea!=''">
+                AND base.product_area like CONCAT(CONCAT('%', #{codex.productArea}), '%')
+            </if>
+            <if test="codex.brandName!=null and codex.brandName!=''">
+                AND jiuzt.brand_name like CONCAT(CONCAT('%', #{codex.brandName}), '%')
+            </if>
+        </where>
+        ORDER BY base.update_time,base.create_time DESC
+    </select>
+
+    <select id="selectByBaseCodexId" resultMap="CodexJiuzt">
+        SELECT
+            <include refid="base_column_list" />
+        FROM
+            zeroy_codex_jiuzt jiuzt
+        LEFT JOIN
+            zeroy_codex_base base
+        ON
+            jiuzt.base_id = base.id
+        WHERE
+            base.id = #{baseCodexId}
+    </select>
+
+    <select id="getAllInfoUnUpload" resultMap="CodexJiuzt">
+        SELECT
+        <include refid="base_column_list" />
+        FROM
+        zeroy_codex_jiuzt jiuzt
+        LEFT JOIN zeroy_codex_base base ON jiuzt.base_id = base.id
+        WHERE
+        base.is_upload = 0
+    </select>
+
+</mapper>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.order.mapper.HuameiOrderMapper">
+    <select id="huameiOrders" resultType="com.zeroy.huamei.hospital.order.entity.HuameiOrder">
+        SELECT
+        huamei_order.*
+        FROM
+        huamei_order
+        INNER JOIN prescription ON huamei_order.prescription_id = prescription.id
+        INNER JOIN zeroy_quote_interrogation ON prescription.interrogation_id = zeroy_quote_interrogation.id
+        WHERE
+        huamei_order.fee_status = 1
+        AND ( huamei_order.`status` != 1 AND huamei_order.`status` != 3 )
+        AND zeroy_quote_interrogation.fee_status =1
+    </select>
+</mapper>

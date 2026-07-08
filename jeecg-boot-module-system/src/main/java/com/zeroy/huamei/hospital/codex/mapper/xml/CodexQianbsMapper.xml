@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zeroy.huamei.hospital.codex.mapper.CodexQianbsMapper">
+
+    <sql id="base_column_list">
+        qianbs.id,
+        qianbs.`code`,
+        qianbs.base_id,
+        qianbs.chinese_name,
+        qianbs.medical_potion_type,
+        qianbs.packing_unit,
+        qianbs.consumption_unit,
+        qianbs.need_cold_storage,
+        qianbs.need_refrigerated_storage,
+        qianbs.is_prescription,
+        qianbs.is_restricted_grade_antibiotics,
+        base.general_name,
+        base.custom_no,
+        base.product_area,
+        base.approval_number,
+        base.spec,
+        base.medicinal_type,
+        base.create_time,
+        base.update_time,
+        base.price,
+        base.stock,
+        base.is_enabled,
+        base.is_upload
+    </sql>
+
+    <insert id="saveQianbsList" parameterType="java.util.List">
+        INSERT INTO zeroy_codex_qianbs(
+            id,
+            code,
+            base_id,
+            chinese_name,
+            medical_potion_type,
+            packing_unit,
+            consumption_unit,
+            need_cold_storage,
+            need_refrigerated_storage,
+            is_prescription,
+            is_restricted_grade_antibiotics
+        )
+        VALUES
+        <foreach collection="list" item="codex" separator=",">
+            (
+            #{codex.id},
+            #{codex.code},
+            #{codex.baseId},
+            #{codex.chineseName},
+            #{codex.medicalPotionType},
+            #{codex.packingUnit},
+            #{codex.consumptionUnit},
+            #{codex.needColdStorage},
+            #{codex.needRefrigeratedStorage},
+            #{codex.isPrescription},
+            #{codex.isRestrictedGradeAntibiotics}
+            )
+        </foreach>
+    </insert>
+
+
+    <select id="listImageNotUpload" resultType="com.zeroy.huamei.hospital.codex.vo.CodexQianbsUploadImage">
+        SELECT
+            qbs.base_id,
+            b.general_name,
+            b.spec,
+            b.product_area
+        FROM
+            zeroy_codex_qianbs qbs
+                LEFT JOIN zeroy_codex_base b ON qbs.base_id = b.id
+                LEFT JOIN zeroy_codex_base_file f ON f.base_id = b.id
+        WHERE
+            b.source = 12
+          AND b.stock > 0
+          AND qbs.is_prescription = 0
+          AND f.id IS NULL
+    </select>
+
+    <select id="queryPageList" resultType="com.zeroy.huamei.hospital.codex.entity.CodexQianbs">
+        SELECT <include refid="base_column_list" />
+        FROM zeroy_codex_qianbs qianbs
+        LEFT JOIN zeroy_codex_base base
+        ON qianbs.base_id = base.id
+        <where>
+            <if test="codex.menuId != null">
+                AND base.menu_id = #{codex.menuId}
+            </if>
+            <if test="codex.code != null and codex.code != ''">
+                AND qianbs.code = #{codex.code}
+            </if>
+            <if test="codex.type != null and codex.type != ''">
+                AND base.custom_no = #{codex.type}
+            </if>
+            <if test="codex.key != null and codex.key != ''">
+                AND (
+                    base.custom_no like CONCAT(CONCAT('%', #{codex.key}), '%')
+                        OR
+                    base.general_name like CONCAT(CONCAT('%', #{codex.key}), '%')
+                    )
+            </if>
+            <if test="codex.minStock != null">
+                AND base.stock <![CDATA[ >= ]]> #{codex.minStock}
+            </if>
+            <if test="codex.generalName != null and codex.generalName != ''">
+                AND base.general_name like CONCAT(CONCAT('%', #{codex.generalName}), '%')
+            </if>
+            <if test="codex.chineseName != null and codex.chineseName != ''">
+                AND qianbs.chinese_name like CONCAT(CONCAT('%', #{codex.chineseName}), '%')
+            </if>
+            <if test="codex.productArea != null and codex.productArea != ''">
+                AND base.product_area like CONCAT(CONCAT('%', #{codex.productArea}), '%')
+            </if>
+            <if test="codex.isPrescription!=null">
+                AND qianbs.is_prescription = #{codex.isPrescription}
+            </if>
+        </where>
+        ORDER BY qianbs.code
+    </select>
+
+    <select id="getAllInfoUnUpload" resultType="com.zeroy.huamei.hospital.codex.entity.CodexQianbs">
+        SELECT
+            <include refid="base_column_list" />
+        FROM zeroy_codex_qianbs qianbs
+        LEFT JOIN zeroy_codex_base base
+        ON qianbs.base_id = base.id
+        WHERE
+            base.is_upload = 0
+    </select>
+
+    <select id="getAllInfoById" resultType="com.zeroy.huamei.hospital.codex.entity.CodexQianbs">
+        SELECT
+        <include refid="base_column_list" />
+        FROM
+        zeroy_codex_qianbs qianbs
+        LEFT JOIN
+        zeroy_codex_base base
+        ON
+        qianbs.base_id = base.id
+        WHERE
+        base.id = #{baseCodexId}
+    </select>
+
+    <select id="getByCodeAndMenuId" resultType="com.zeroy.huamei.hospital.codex.entity.CodexQianbs">
+        SELECT
+            qianbs.id,
+            qianbs.base_id,
+            base.create_time,
+            base.menu_id
+        FROM
+            zeroy_codex_qianbs qianbs
+        LEFT JOIN
+            zeroy_codex_base base
+        ON
+            qianbs.base_id = base.id
+        <where>
+            <if test="code != null and code != ''">
+                AND qianbs.code = #{code}
+            </if>
+            <if test="menuId != null">
+                AND base.menu_id = #{menuId}
+            </if>
+        </where>
+    </select>
+</mapper>
